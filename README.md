@@ -1,6 +1,6 @@
 # Kicksaw UAT Testing Application
 
-> **Kicksaw UAT App 0.5.1 (UAT App v2).** Source of truth for installs is the tagged release in
+> **Kicksaw UAT App 0.6.0 (UAT App v2).** Source of truth for installs is the tagged release in
 > [iandevlin-pixel/kicksaw-uat-app](https://github.com/iandevlin-pixel/kicksaw-uat-app), based on Kicksaw's original
 > repo [Kicksaw-Consulting/internal-uat-application](https://github.com/Kicksaw-Consulting/internal-uat-application)
 > (v1 and its install links live there, unchanged). Install with the `kicksaw-uat` skill (see "Install UAT App v2").
@@ -51,6 +51,7 @@ data migration): fields `Claude_Proposed_Resolution__c`, `Claude_Classification_
 external credential `Claude_UAT_Triage` (principal `Claude_Principal`); external service `ClaudeUATTriage`; flow element
 `Set_Has_Claude_Proposal`. The triage skill works from Claude Code or Codex (`AGENTS.md` / `CLAUDE.md` point to it).
 
+**Version 0.6.0 (Nov 2026):** fixes from the first install in another client's org. (1) The app's tests no longer create an Account or test users where they don't need to, so a client's validation rules or required fields can't fail the install; the two review test users that are still needed fill any custom User field the org requires. (2) `scripts/install.sh` installs or upgrades in one command. (3) New settings **Bug Ticket Type** (Sub-task, Task or Bug) and **Acceptance Criteria Source**, so a later or scheduled run knows what the project chose. (4) The `Default` settings record no longer ships a sample Status Mapping. (5) Skill: cloud sessions need Salesforce on the network allowlist; the description has no angle brackets, so it can be saved to a claude.ai account. Upgrade: no setup change; fill the two new settings at the next run.
 **Version 0.5.4 (Nov 2026):** the Slack alert's details box says **Severity** instead of Priority (it still shows the Priority field, and the color bar still follows it). No setup change.
 **Version 0.5.3 (Nov 2026):** the values in the Slack alert's details box line up: the labels (Type, Priority, Jira Story, Submitted By) are padded to one width. No setup change.
 **Version 0.5.2 (Nov 2026):** the Slack alert stands out more: a color bar for the priority (red Blocker/High, orange Medium, green Low), "New UAT feedback <number>" linked to the record, and type, priority, Jira story and submitter one per line in a code block. The webhook now sends `bar`, `name`, `details` and `link` as well as `text`; a Workflow Builder workflow lays them out (setup step 5 in the skill). A workflow that only uses `text` keeps working.
@@ -67,7 +68,7 @@ external credential `Claude_UAT_Triage` (principal `Claude_Principal`); external
 ← / S / →, mouse-wheel flipping, severity on the card; skill setup asks who tests and who reviews; AGENTS.md for Codex.
 
 **Future ideas (not built):** group duplicate feedback from several testers under one Jira ticket.
-Settings ship blank: the `kicksaw-uat` skill fills `Kicksaw_UAT_Setting.Default` for each project (Jira project, Story JQL, Future Phase sprint).
+Settings ship with general defaults only (Jira site `kicksaw.atlassian.net`, label `UAT`, sub-task prefix `UAT -`, bug ticket type Sub-task, schedule Manual, notification App). Everything that belongs to one project ships blank: the `kicksaw-uat` skill fills `Kicksaw_UAT_Setting.Default` for each project (Jira project, Story JQL, Future Phase sprint, Status Mapping, Acceptance Criteria Source).
 
 # Install UAT App v2
 
@@ -77,15 +78,32 @@ latest tagged release from this repo, stamps the version in the org, and walks t
 are testers and reviewers. Production always needs an explicit yes first. It deploys only at setup and when a newer
 release exists, never on routine runs.
 
-**By hand** (same steps the skill runs; `<tag>` = `latest.tag` in `skills/kicksaw-uat/install-versions.json`):
+**With the install script** (the same steps the skill runs). Download the latest release, then run the script with
+your org's alias. The tag is `latest.tag` in `skills/kicksaw-uat/install-versions.json`; `my-uat-sandbox` stands for
+your alias. Both commands can be pasted as they are once the alias is changed:
 ```bash
-git clone --depth 1 --branch <tag> https://github.com/iandevlin-pixel/kicksaw-uat-app.git && cd kicksaw-uat-app
-sf project deploy validate -o <alias> --manifest manifest/uat-app.xml --test-level RunSpecifiedTests \
-  --tests UatReviewControllerTest --tests TestManagementControllerTest --tests NavigationServiceControllerTest --tests multiselectToCollection_Test
-sf project deploy quick -o <alias> --job-id <validated id>
-sf project deploy start -o <alias> --manifest manifest/first-install.xml   # first install only (blank settings)
+git clone --depth 1 --branch v0.6.0 https://github.com/iandevlin-pixel/kicksaw-uat-app.git && cd kicksaw-uat-app
 ```
-Then set `Installed_Version__c` on Kicksaw UAT Setting `Default` to "<version> (<tag>)".
+```bash
+bash scripts/install.sh my-uat-sandbox
+```
+The script checks the org (it stops on production unless you add `--allow-production`), reads the installed version,
+validates with the app's own tests, deploys the validated job, deploys the settings records only on a first install,
+and stamps the version. `--validate-only` stops after the validation. It needs the Salesforce CLI and `python3`.
+
+**By hand** (what the script does). Replace `my-uat-sandbox` with your alias, and `0AfVALIDATEDJOBID` with the job id
+the first command prints:
+```bash
+sf project deploy validate -o my-uat-sandbox --manifest manifest/uat-app.xml --test-level RunSpecifiedTests --tests UatReviewControllerTest --tests TestManagementControllerTest --tests NavigationServiceControllerTest --tests multiselectToCollection_Test --tests UatSlackAlertTest --wait 30
+```
+```bash
+sf project deploy quick -o my-uat-sandbox --job-id 0AfVALIDATEDJOBID --wait 30
+```
+First install only (the org has no Kicksaw UAT Setting records yet):
+```bash
+sf project deploy start -o my-uat-sandbox --manifest manifest/first-install.xml
+```
+Then set `Installed_Version__c` on Kicksaw UAT Setting `Default` to the version and tag, for example `0.6.0 (v0.6.0)`.
 
 - `manifest/uat-app.xml` leaves out profiles and the settings records, so a redeploy never overwrites a project's
   settings or the client's profiles. Access comes from the app's permission sets.

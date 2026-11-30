@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Bug_Ticket_Type__c</fullName>
+    <description>The Jira issue type a bug is created as. Sub-task = a sub-task of the tested story. Task or Bug = its own ticket, linked to the tested story with "relates to". The project lead picks it at setup; the Jira push step reads it. Blank means Sub-task.</description>
+    <externalId>false</externalId>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <inlineHelpText>How bugs are created in Jira: a Sub-task of the tested story, or a Task or Bug linked to it. Blank means Sub-task.</inlineHelpText>
+    <label>Bug Ticket Type</label>
+    <required>false</required>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value><fullName>Sub-task</fullName><default>true</default><label>Sub-task</label></value>
+            <value><fullName>Task</fullName><default>false</default><label>Task</label></value>
+            <value><fullName>Bug</fullName><default>false</default><label>Bug</label></value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

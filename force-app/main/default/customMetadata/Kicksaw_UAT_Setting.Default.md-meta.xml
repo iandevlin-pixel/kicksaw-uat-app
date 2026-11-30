@@ -3,6 +3,14 @@
     <label>Default</label>
     <protected>false</protected>
     <values>
+        <field>Acceptance_Criteria_Source__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Bug_Ticket_Type__c</field>
+        <value xsi:type="xsd:string">Sub-task</value>
+    </values>
+    <values>
         <field>Digest_Slack_Channel__c</field>
         <value xsi:nil="true"/>
     </values>
@@ -32,7 +40,7 @@
     </values>
     <values>
         <field>Status_Mapping__c</field>
-        <value xsi:type="xsd:string">New,Build Ready,In Progress,On Hold,Ready for QA=In Progress; Done=Ready for Retest</value>
+        <value xsi:nil="true"/>
     </values>
     <values>
         <field>Story_JQL__c</field>

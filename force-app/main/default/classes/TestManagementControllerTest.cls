@@ -2,21 +2,8 @@
 public class TestManagementControllerTest {
     @TestSetup
     static void setupTestData() {
-        // Create test user
-        Profile p = [SELECT Id FROM Profile WHERE Name='Standard User'];
-        User testUser = new User(
-            Alias = 'tuser',
-            Email = 'testuser@testorg.com',
-            EmailEncodingKey = 'UTF-8',
-            LastName = 'Testing',
-            LanguageLocaleKey = 'en_US',
-            LocaleSidKey = 'en_US',
-            ProfileId = p.Id,
-            TimeZoneSidKey = 'America/Los_Angeles',
-            UserName = 'testuser@testorg.com' + System.currentTimeMillis()
-        );
-        insert testUser;
-
+        // No test user is created: a client's validation rules or required fields on User would fail
+        // the insert. Tests use the running user as the tester.
         // Create test cases
         List<TestCase__c> testCases = new List<TestCase__c>();
         for(Integer i = 0; i < 3; i++) {
@@ -68,7 +55,7 @@ public class TestManagementControllerTest {
 
     @IsTest
     static void testCreateNewTestRun() {
-        User testUser = [SELECT Id FROM User WHERE Email = 'testuser@testorg.com' LIMIT 1];
+        User testUser = new User(Id = UserInfo.getUserId());
 
         Test.startTest();
         Id testRunId = TestManagementController.createNewTestRun(testUser.Id);
@@ -96,7 +83,7 @@ public class TestManagementControllerTest {
 
     @IsTest
     static void testCreateNewTestRunCases() {
-        User testUser = [SELECT Id FROM User WHERE Email = 'testuser@testorg.com' LIMIT 1];
+        User testUser = new User(Id = UserInfo.getUserId());
         List<TestCase__c> testCases = [SELECT Id FROM TestCase__c LIMIT 2];
         
         // Create test run
@@ -146,7 +133,7 @@ public class TestManagementControllerTest {
     @IsTest
     static void testCloneTestRun() {
         // Create original test run
-        User testUser = [SELECT Id FROM User WHERE Email = 'testuser@testorg.com' LIMIT 1];
+        User testUser = new User(Id = UserInfo.getUserId());
         Id testRunId = TestManagementController.createNewTestRun(testUser.Id);
         
         // Add test cases to original run
@@ -167,14 +154,12 @@ public class TestManagementControllerTest {
 
     @IsTest
     static void testSearchUsers() {
-        User testUser = [SELECT Id, Name FROM User WHERE Email = 'testuser@testorg.com' LIMIT 1];
-
         Test.startTest();
-        List<User> foundUsers = TestManagementController.searchUsers('Testing');
+        List<User> foundUsers = TestManagementController.searchUsers(UserInfo.getName());
         Test.stopTest();
 
         System.assert(!foundUsers.isEmpty(), 'Should find at least one user');
-        System.assertEquals(testUser.Id, foundUsers[0].Id, 'Should find the test user');
+        System.assert(new Map<Id, User>(foundUsers).containsKey(UserInfo.getUserId()), 'Should find the running user');
     }
 
     @IsTest
@@ -187,7 +172,7 @@ public class TestManagementControllerTest {
         Test.startTest();
         insert testRun;
         
-        User testUser = [SELECT Id FROM User WHERE Email = 'testuser@testorg.com' LIMIT 1];
+        User testUser = new User(Id = UserInfo.getUserId());
         TestManagementController.assignTesterToTestRun(testRun.Id, testUser.Id);
         Test.stopTest();
 
@@ -197,7 +182,7 @@ public class TestManagementControllerTest {
 
     @IsTest
     static void testUpdateRunOrder() {
-        User testUser = [SELECT Id FROM User WHERE Email = 'testuser@testorg.com' LIMIT 1];
+        User testUser = new User(Id = UserInfo.getUserId());
         List<TestCase__c> cases = [SELECT Id FROM TestCase__c ORDER BY Name];
         Id runId = TestManagementController.createNewTestRun(testUser.Id);
         TestManagementController.createNewTestRunCases(runId, new List<Id>{ cases[0].Id, cases[1].Id });
@@ -215,7 +200,7 @@ public class TestManagementControllerTest {
 
     @IsTest
     static void testAssignTesters() {
-        User testUser = [SELECT Id FROM User WHERE Email = 'testuser@testorg.com' LIMIT 1];
+        User testUser = new User(Id = UserInfo.getUserId());
         Id runId = TestManagementController.createNewTestRun(testUser.Id);
 
         Test.startTest();

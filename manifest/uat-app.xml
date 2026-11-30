@@ -32,6 +32,8 @@
         <name>CustomApplication</name>
     </types>
     <types>
+        <members>Kicksaw_UAT_Setting__mdt.Acceptance_Criteria_Source__c</members>
+        <members>Kicksaw_UAT_Setting__mdt.Bug_Ticket_Type__c</members>
         <members>Kicksaw_UAT_Setting__mdt.Digest_Slack_Channel__c</members>
         <members>Kicksaw_UAT_Setting__mdt.Future_Phase_Sprint_ID__c</members>
         <members>Kicksaw_UAT_Setting__mdt.Installed_Version__c</members>

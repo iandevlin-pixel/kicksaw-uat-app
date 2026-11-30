@@ -1,13 +1,54 @@
 @IsTest
 private class UatReviewControllerTest {
 
-    private static User reviewer() {
-        Profile p = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1];
-        String u = 'uatreview' + Crypto.getRandomInteger() + '@example.com.test';
-        User usr = new User(Alias = 'uatrev', Email = 'uatreview@example.com', EmailEncodingKey = 'UTF-8',
-            LastName = 'Reviewer', LanguageLocaleKey = 'en_US', LocaleSidKey = 'en_US', ProfileId = p.Id,
-            TimeZoneSidKey = 'America/Los_Angeles', UserName = u);
+    // Test users are needed here (System.runAs with and without the reviewer permission set), so the
+    // insert is made as safe as it can be for a client org: the profile is looked up with fallbacks, and
+    // any custom User field the org requires is given a value.
+    private static User newUser(String alias, String lastName) {
+        List<Profile> profiles = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1];
+        if (profiles.isEmpty()) {
+            profiles = [SELECT Id FROM Profile WHERE UserLicense.Name = 'Salesforce' AND PermissionsModifyAllData = false
+                        ORDER BY Name LIMIT 1];
+        }
+        Id profileId = profiles.isEmpty() ? UserInfo.getProfileId() : profiles[0].Id;
+        User usr = new User(Alias = alias, Email = alias + '@example.com', EmailEncodingKey = 'UTF-8',
+            LastName = lastName, LanguageLocaleKey = 'en_US', LocaleSidKey = 'en_US', ProfileId = profileId,
+            TimeZoneSidKey = 'America/Los_Angeles',
+            UserName = alias + Crypto.getRandomInteger() + '@example.com.test');
+        for (Schema.SObjectField f : Schema.SObjectType.User.fields.getMap().values()) {
+            Schema.DescribeFieldResult d = f.getDescribe();
+            if (!d.isCustom() || d.isNillable() || d.isDefaultedOnCreate() || !d.isCreateable()) {
+                continue;
+            }
+            Schema.DisplayType t = d.getType();
+            if (t == Schema.DisplayType.PICKLIST || t == Schema.DisplayType.MULTIPICKLIST) {
+                for (Schema.PicklistEntry e : d.getPicklistValues()) {
+                    if (e.isActive()) { usr.put(f, e.getValue()); break; }
+                }
+            } else if (t == Schema.DisplayType.EMAIL) {
+                usr.put(f, 'uat@example.com');
+            } else if (t == Schema.DisplayType.PHONE) {
+                usr.put(f, '5555550100');
+            } else if (t == Schema.DisplayType.URL) {
+                usr.put(f, 'https://example.com');
+            } else if (t == Schema.DisplayType.DATE) {
+                usr.put(f, Date.today());
+            } else if (t == Schema.DisplayType.DATETIME) {
+                usr.put(f, Datetime.now());
+            } else if (t == Schema.DisplayType.INTEGER) {
+                usr.put(f, 1);
+            } else if (t == Schema.DisplayType.DOUBLE || t == Schema.DisplayType.CURRENCY || t == Schema.DisplayType.PERCENT) {
+                usr.put(f, 1.0);
+            } else if (t == Schema.DisplayType.STRING || t == Schema.DisplayType.TEXTAREA) {
+                usr.put(f, 'UAT'.left(d.getLength()));
+            }
+        }
         insert usr;
+        return usr;
+    }
+
+    private static User reviewer() {
+        User usr = newUser('uatrev', 'Reviewer');
         PermissionSet ps = [SELECT Id FROM PermissionSet WHERE Name = 'Kicksaw_UAT_App' LIMIT 1];
         insert new PermissionSetAssignment(AssigneeId = usr.Id, PermissionSetId = ps.Id);
         return usr;
@@ -89,11 +130,7 @@ private class UatReviewControllerTest {
     static void nonReviewersCannotDecide() {
         UAT_Feedback__c row = item('Low');
         insert row;
-        Profile p = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1];
-        User other = new User(Alias = 'uatoth', Email = 'uatother@example.com', EmailEncodingKey = 'UTF-8',
-            LastName = 'Other', LanguageLocaleKey = 'en_US', LocaleSidKey = 'en_US', ProfileId = p.Id,
-            TimeZoneSidKey = 'America/Los_Angeles', UserName = 'uatother' + Crypto.getRandomInteger() + '@example.com.test');
-        insert other;
+        User other = newUser('uatoth', 'Other');
         System.runAs(other) {
             Boolean failed = false;
             try {

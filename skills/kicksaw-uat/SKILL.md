@@ -1,6 +1,6 @@
 ---
 name: kicksaw-uat
-description: Runs the whole Kicksaw UAT process for any Kicksaw client project with the Kicksaw UAT App - install and set up the app in the client's org, load the project's Jira stories, triage tester feedback against the acceptance criteria, push bugs and enhancements to Jira, sync status back, and report readiness. Use whenever someone names a project and says "set up UAT", "check UAT readiness", "run UAT triage", "sync UAT stories", "push UAT items to Jira", "UAT status" or runs /kicksaw-uat <project>.
+description: Runs the whole Kicksaw UAT process for any Kicksaw client project with the Kicksaw UAT App - install and set up the app in the client's org, load the project's Jira stories, triage tester feedback against the acceptance criteria, push bugs and enhancements to Jira, sync status back, and report readiness. Use whenever someone names a project and says "set up UAT", "check UAT readiness", "run UAT triage", "sync UAT stories", "push UAT items to Jira", "UAT status" or runs /kicksaw-uat plus a project name.
 ---
 
 # Kicksaw UAT
@@ -24,6 +24,13 @@ project value is asked for or discovered, and stored in the org's **Kicksaw UAT 
 
 Prerequisites (check them; ask for what's missing):
 1. **Salesforce CLI** (`sf`) logged in to the client's UAT org (usually a sandbox): `sf org login web --alias <alias>`.
+   **A Claude cloud session can't reach Salesforce by default** (any session that runs in Anthropic's cloud, not only
+   a scheduled routine): its network allowlist blocks Salesforce, and the login on the person's computer doesn't carry
+   over. For a cloud session to deploy or query, a claude.ai org owner must add `*.salesforce.com`, `*.force.com` and
+   the org's own domain (a sandbox's is `<name>.sandbox.my.salesforce.com`) to the allowlist, the session needs its own
+   login (section 4, steps 2 and 3), and a login to a client's org from Anthropic's cloud can need the client's
+   security sign-off first. If any of that is missing, don't work around it: the deploy and the queries run from the
+   person's own terminal (a Claude Code session on their computer, or commands they run and paste back).
 2. **Jira access** to the client's Jira project: the Atlassian connector (MCP) or API access.
 3. **git** installed, to download the app's source from https://github.com/iandevlin-pixel/kicksaw-uat-app. The repo is public,
    so no GitHub login is needed. Only used to install or upgrade the app.
@@ -31,6 +38,10 @@ Prerequisites (check them; ask for what's missing):
    and health clients especially). Don't triage until it's confirmed.
 
 Then run one line: `/kicksaw-uat <project>` and say "set up UAT" (or "install the UAT app in <alias>").
+
+**Commands you give a person to paste** must be ready to run: fill in the real alias and ids, no `<placeholders>`
+and no `# comment` at the end of a line. The macOS shell (zsh) reads `<alias>` as a redirect and doesn't treat a
+trailing `#` as a comment, so both break the command.
 Setup asks for or discovers everything a project has to supply:
 
 | Value | Where it comes from | Stored in |
@@ -39,10 +50,10 @@ Setup asks for or discovers everything a project has to supply:
 | Sandbox vs production, commercial vs Government Cloud | `Organization` query | - |
 | Jira site and project key | Atlassian connector lookup, confirm | `Jira_Site__c`, `JIRA_ProjectID__c` |
 | Which Jira issues are the stories | default `project = <KEY> AND issuetype = Story`, confirm | `Story_JQL__c` |
-| Where the acceptance criteria are on a story | look at 2 or 3 stories: an "Acceptance Criteria" field, the description, or both (step 2.1); say what you found | the run report |
+| Where the acceptance criteria are on a story | look at 2 or 3 stories: an "Acceptance Criteria" field, the description, or both (step 2.1); say what you found | `Acceptance_Criteria_Source__c` |
 | Future Phase sprint (for enhancements) | the project's board, confirm; none: backlog + `future-phase` label | `Future_Phase_Sprint_ID__c` (blank = fallback) |
 | Jira status → UAT status mapping | the project's Jira workflow, confirm | `Status_Mapping__c` |
-| Bugs as Sub-tasks of the story, or linked Tasks | ask the project lead (default Sub-task) | the run report |
+| Bugs as Sub-tasks of the story, or as Tasks or Bugs linked to it | ask the project lead (default Sub-task) | `Bug_Ticket_Type__c` |
 | Testers and Kicksaw reviewers | user picker (setup step 3) | permission sets |
 | Apps the testers test in (utility bar) | list of the org's Lightning apps, the person picks | the apps' utility bars |
 | Triage schedule | ask (start with Manual) | `Triage_Schedule__c` |
@@ -56,8 +67,10 @@ Setup asks for or discovers everything a project has to supply:
    says so explicitly.** Confirm the alias if it isn't obvious.
 3. **App and settings:** check the app is there and read the settings record:
    ```bash
-   sf data query -o <alias> -q "SELECT Jira_Site__c, JIRA_ProjectID__c, Story_JQL__c, UAT_Label__c, Subtask_Prefix__c, Future_Phase_Sprint_ID__c, Status_Mapping__c, Triage_Schedule__c, Instant_Runs_Enabled__c, Routine_Trigger_Id__c FROM Kicksaw_UAT_Setting__mdt WHERE DeveloperName = 'Default'"
+   sf data query -o <alias> -q "SELECT Jira_Site__c, JIRA_ProjectID__c, Story_JQL__c, UAT_Label__c, Subtask_Prefix__c, Future_Phase_Sprint_ID__c, Status_Mapping__c, Bug_Ticket_Type__c, Acceptance_Criteria_Source__c, Triage_Schedule__c, Instant_Runs_Enabled__c, Routine_Trigger_Id__c FROM Kicksaw_UAT_Setting__mdt WHERE DeveloperName = 'Default'"
    ```
+   If it fails only because `Bug_Ticket_Type__c` or `Acceptance_Criteria_Source__c` doesn't exist, the org has a
+   release older than 0.6.0: run it without those two fields and offer the upgrade (2.0).
    If the query fails (no app) or the Jira project / Story JQL is blank, go to **Setup**. Otherwise go to **Run**.
 4. **Compliance:** reading client records with an AI assistant can need the client's AI approval (government and health
    clients especially). Ask once per project whether it's approved for this org; record the answer in the report.
@@ -78,7 +91,7 @@ which) or **Needed first** (setup stops until it's done). Never guess a value: s
 | 3 | Acceptance criteria | on a sample of 10 stories (all if fewer), count those with an "Acceptance Criteria" field filled, those with only a description, those with neither (step 2.1) | Will work around: triage uses the description. Neither on most stories: say triage will be weak, and feedback collection and Jira push still work |
 | 4 | Test steps | same sample: a "Test Steps" field or similar | Optional: say so |
 | 5 | Jira statuses | list the project's statuses and their categories; show the Status Mapping you would propose | Will work around: default mapping by category (see Fallbacks) |
-| 6 | Bug tickets | does the project have a Sub-task issue type? | Will work around: linked Tasks |
+| 6 | Bug tickets | does the project have a Sub-task issue type? A Bug issue type? What does `Bug_Ticket_Type__c` say? | Will work around: linked Tasks (set `Bug_Ticket_Type__c` to Task) |
 | 7 | Enhancement tickets | is there a board with a future-phase or backlog sprint? | Will work around: backlog with a `future-phase` label |
 | 8 | Salesforce org | `sf org list`: an alias for the UAT org, logged in; `Organization` query: sandbox or production, Government Cloud | Needed first: `sf org login web --alias <alias>`. Production: say so and that it needs an explicit yes |
 | 9 | App | read `Installed_Version__c`: not installed, older build, or current | Setup installs or upgrades it |
@@ -108,6 +121,7 @@ Next step: <one line, e.g. "say 'set up UAT' to install and configure">
   in the backlog with the labels `UAT_Label__c` and `future-phase`.
 - **No Sub-task issue type** (team-managed projects often have none), or the project lead prefers it: bugs are created
   as Tasks (or Bugs, if the project has that type and the lead picks it) linked to the tested story with "relates to".
+  Save the choice in `Bug_Ticket_Type__c`.
 - **No status mapping agreed, or a Jira status the mapping doesn't list:** map by Jira status category: a status in the
   Done category = Ready for Retest, everything else = In Progress. Exception: a Done-category status that means the
   work was dropped (Cancelled, Won't Do, Rejected, Duplicate) never becomes Ready for Retest: leave the UAT status as
@@ -115,7 +129,9 @@ Next step: <one line, e.g. "say 'set up UAT' to install and configure">
   readiness check, list every project status the saved mapping doesn't cover.
 - **No story on an item and none fits:** a Bug still needs a story for a Sub-task; with linked Tasks it is created
   unlinked and the report lists it.
-Record each fallback used in the setup report, so the next run does the same.
+Record each fallback used in the setup report. The choices a later run needs are saved in the settings record
+(`Bug_Ticket_Type__c`, `Acceptance_Criteria_Source__c`, `Status_Mapping__c`, `Future_Phase_Sprint_ID__c`), so the next
+run, or a scheduled routine, does the same without asking.
 
 ## 1. Setup (once per project)
 
@@ -148,27 +164,29 @@ Record each fallback used in the setup report, so the next run does the same.
       ```
    5. **Production gate.** If `IsSandbox = false`, stop and ask: "Deploy Kicksaw UAT App <version> into PRODUCTION org
       <alias> (<org name>, <Id>)? yes/no". Go on only on an explicit yes naming that org. Never on your own initiative.
-   6. **Validate, then deploy** the app manifest. It leaves out profiles and the settings records, so nothing a project
-      configured is overwritten. Run the app's own tests (`source.testClasses`), never all the org's tests:
+   6. **Run the installer** from the release folder, with the real alias:
       ```bash
-      sf project deploy validate -o <alias> --manifest manifest/uat-app.xml --test-level RunSpecifiedTests \
-        --tests UatReviewControllerTest --tests TestManagementControllerTest --tests NavigationServiceControllerTest --tests multiselectToCollection_Test --tests UatSlackAlertTest --wait 30
-      sf project deploy quick -o <alias> --job-id <validated id> --wait 30
+      bash scripts/install.sh my-uat-sandbox
       ```
-      If validation fails, report the errors and stop; nothing was changed.
-   7. **First install only:** deploy the settings records that don't exist yet (they're blank; setup fills them
-      next). Check first: `sf data query -o <alias> -q "SELECT DeveloperName FROM Kicksaw_UAT_Setting__mdt"`. An org
-      that had v1 usually already has `UAT_Settings`: deploy only `Default` then
-      (`sf project deploy start -o <alias> -m "CustomMetadata:Kicksaw_UAT_Setting.Default"`), otherwise
-      `--manifest manifest/first-install.xml`. Never redeploy a record that exists, and never on an upgrade.
-      If v1 was installed, its flows are already active: the deploy activates the fixed versions shipped here.
+      One command does the rest of the install: it checks the org and the installed version again, validates the app
+      manifest (it leaves out profiles and the settings records, so nothing a project configured is overwritten)
+      running only the app's own tests (`source.testClasses`, never all the org's tests), quick-deploys the validated
+      job, deploys the settings records only if the org doesn't have them yet (an org that had v1 already has
+      `UAT_Settings`: it then adds only `Default`), and stamps `Installed_Version__c` without touching the record's
+      other values. It never redeploys a settings record that exists.
+      - It stops on a production org. After the yes in step 5, add `--allow-production`.
+      - `--validate-only` stops after the validation; `--force` deploys again over the same version.
+      - If validation fails it prints the failed components and tests and changes nothing: report them and stop.
+      - If v1 was installed, its flows are already active: the deploy activates the fixed versions shipped here.
+      - The script needs `python3`. Without it, run the same steps by hand (README, "By hand").
+   7. The settings records ship with general defaults only (Jira site `kicksaw.atlassian.net`, label `UAT`, prefix
+      `UAT -`, schedule Manual, notification App, bug ticket type Sub-task). The Jira project, Story JQL, Future Phase
+      sprint and **Status Mapping are blank**: setup step 2 fills them from this project.
    8. **Upgrade only:** for each release newer than the org's stamp, if `release/<tag>/destructiveChanges.xml` lists
       anything, show it, ask, then deploy it (`sf project deploy start -o <alias> --manifest <empty package.xml>
       --post-destructive-changes release/<tag>/destructiveChanges.xml`).
-   9. **Stamp the version** in the settings record without touching its other values: in the release folder, retrieve
-      `sf project retrieve start -o <alias> -m "CustomMetadata:Kicksaw_UAT_Setting.Default"`, set the
-      `Installed_Version__c` value in that file to "<version> (<tag>)" (add the `<values>` block if it's missing),
-      then `sf project deploy start -o <alias> -d force-app/main/default/customMetadata/Kicksaw_UAT_Setting.Default.md-meta.xml --ignore-conflicts`.
+   9. **Check the stamp** the installer wrote: `Installed_Version__c` on `Default` reads "<version> (<tag>)". To stamp
+      by hand: retrieve `CustomMetadata:Kicksaw_UAT_Setting.Default`, set that one value, deploy the file.
    10. Say what was installed (version, tag, deploy IDs), delete the temporary folder, then carry on: settings (2),
        access with the user picker (3), stories (4).
 
@@ -179,7 +197,8 @@ Record each fallback used in the setup report, so the next run does the same.
    - `Jira_Site__c` (the Jira site the project uses, Kicksaw's or the client's: `<site>.atlassian.net`), `JIRA_ProjectID__c` (project key)
    - `Story_JQL__c`: default `project = <KEY> AND issuetype = Story`
    - `Future_Phase_Sprint_ID__c`: the id of the project's "Future Phase" sprint (find it on the project's board)
-   - `Status_Mapping__c`: built from **this project's own Jira statuses**, never copied from another project.
+   - `Status_Mapping__c`: built from **this project's own Jira statuses**, never copied from another project. It
+     ships blank; while it is blank the sync maps by status category (Fallbacks).
      1. Read every status the project's story, sub-task, task and bug types can be in, with its category (To Do,
         In Progress, Done).
      2. Propose one line per status: Done category = Ready for Retest; a dropped status (Cancelled, Won't Do,
@@ -192,6 +211,12 @@ Record each fallback used in the setup report, so the next run does the same.
         chose to leave are simply not listed. Every other project status must be listed: read the saved value back
         and check none is missing.
    - `UAT_Label__c` (`UAT`), `Subtask_Prefix__c` (`UAT -`), `Triage_Schedule__c` (start with `Manual`)
+   - `Bug_Ticket_Type__c`: ask the project lead how bugs go to Jira: `Sub-task` (a sub-task of the tested story, the
+     default), or `Task` or `Bug` (its own ticket, linked to the tested story with "relates to"). Offer only the
+     issue types the project has. Step 2.3 reads it on every run.
+   - `Acceptance_Criteria_Source__c`: where this project's stories keep their acceptance criteria, as found in
+     step 2.1: the Jira field's name (e.g. `Acceptance Criteria`), `Description`, or both
+     (`Acceptance Criteria, else Description`).
    - `New_Test_Run_Notification_Settings__c` (labelled **Tester Notification Channel**): how testers hear about Needs Info, Ready for Retest and closed items:
      `App` (bell notification, the default to use), `Email` or `Both`. Always set it: left out of the settings file,
      the field's default is `Email`, and then testers get no bell. Email needs the sandbox's deliverability set to
@@ -268,15 +293,16 @@ report. Before triage, check it is still there:
 2. For each app, retrieve it to find its utility bar, retrieve that FlexiPage, and check for a `flowruntime:interview`
    item with `flowName` `Create_UAT_Feedback_Item`:
    ```bash
-   sf project retrieve start -o <alias> -m "CustomApplication:<DeveloperName>" --output-dir .uat-check
-   sf project retrieve start -o <alias> -m "FlexiPage:<utilityBar>" --output-dir .uat-check
-   grep -l "Create_UAT_Feedback_Item" .uat-check/**/flexipages/*.flexipage-meta.xml
+   sf project retrieve start -o <alias> -m "CustomApplication:<DeveloperName>" --output-dir uat-check
+   sf project retrieve start -o <alias> -m "FlexiPage:<utilityBar>" --output-dir uat-check
+   grep -l "Create_UAT_Feedback_Item" uat-check/**/flexipages/*.flexipage-meta.xml
    ```
 3. All present: say so in one line and go on. Missing from an app: tell the person which app lost it (likely the
    last deploy of that app's utility bar) and offer to re-add it exactly as in setup step 3.4: keep the retrieved
    file as the rollback copy, add the item, validate, then deploy. Only with their yes, and never in a production org
    without an explicit yes naming the org. Suggest they also add the item to the project's own source so the next
-   deploy keeps it. Delete `.uat-check` afterwards.
+   deploy keeps it. Delete `uat-check` afterwards. (The folder must be inside the
+   release folder and its name must not start with a dot: the CLI retrieves nothing into a hidden folder.)
 
 ### 2.1 Sync stories
 Run `Story_JQL__c` in Jira (all pages). Upsert `UAT_Story__c` on `Jira_Key__c`: `Name` = "KEY summary" (80 chars),
@@ -311,7 +337,9 @@ Testers and reviewers browse stories by sprint, so each Jira sprint gets a UAT S
 The views live in the project's org only. Never add them to the app source: sprint names differ per project.
 
 
-**Acceptance criteria.** Projects keep them in different places, so read both and never assume:
+**Acceptance criteria.** Projects keep them in different places, so read both and never assume. Start from
+`Acceptance_Criteria_Source__c` if it is filled (it names the field found last time; still check it is there). If it
+is blank, work it out as below and save what you found in that setting at the next setup or settings change:
 1. Look for a Jira field named "Acceptance Criteria" (or close: "AC", "Acceptance criteria / DoD") on the stories. It is
    a custom field, so its id differs per Jira site: find it by name in the fields the search returns (ask for all
    fields on 2 or 3 stories first), then request that field id on every page.
@@ -381,12 +409,14 @@ determination *without* requesting Jira, so an item can have `Kicksaw_Determinat
 
 Pick up `Needs_Jira_Ticket__c = true AND JIRA_Ticket_URL__c = null AND Kicksaw_Determination__c IN ('Bug','Enhancement')`.
 Only bugs and enhancements go to Jira; everything else is resolved in Salesforce with a Final Resolution.
-- Bug → Sub-task of the tested story, summary `<Subtask_Prefix__c> <item summary>`. A bug needs a tested story first
-  (UAT Review enforces it). If the project lead chose linked Tasks instead (setup table), create a Task linked to the
-  story.
+- Bug → the issue type in `Bug_Ticket_Type__c`, summary `<Subtask_Prefix__c> <item summary>`. A bug needs a tested
+  story first (UAT Review enforces it).
+  - `Sub-task` (or blank): a Sub-task of the tested story.
+  - `Task` or `Bug`: its own ticket of that type, linked to the tested story with "relates to".
 - Enhancement → Story in the project, in the Future Phase sprint. If `Future_Phase_Sprint_ID__c` is blank: in the
   backlog, with the extra label `future-phase` (Fallbacks, 0b).
-- If the project has no Sub-task type, use the linked-Task fallback for bugs without asking again.
+- If the setting says Sub-task but the project has no Sub-task type, use a linked Task, and save `Task` in
+  `Bug_Ticket_Type__c` at the next setup or upgrade so later runs don't have to work it out.
 - Label `UAT_Label__c`. Description: item number, link to the Salesforce record, reasoning and repro steps.
   **Never copy client record data into Jira**; link to it.
 - Set `JIRA_Ticket_URL__c`, `Jira_Status__c`, `Jira_Sync_Status__c = Created`, `Status__c = In Progress`.

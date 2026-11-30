@@ -2,13 +2,10 @@
 private class NavigationServiceControllerTest {
     @IsTest
     static void testGetObjectNameFromRecordId() {
-        // Create test account
-        Account acc = new Account(Name = 'Test Account');
-        insert acc;
-        
-        // Test valid record ID
-        String objectName = NavigationServiceController.getObjectNameFromRecordId(acc.Id);
-        System.assertEquals('Account', objectName, 'Should return Account for Account record ID');
+        // No record is created: a client's validation rules, required fields or triggers on a
+        // standard object would fail the insert. The running user's Id is always there.
+        String objectName = NavigationServiceController.getObjectNameFromRecordId(UserInfo.getUserId());
+        System.assertEquals('User', objectName, 'Should return User for a User record ID');
         
         // Test invalid record ID
         String invalidResult = NavigationServiceController.getObjectNameFromRecordId('invalid');

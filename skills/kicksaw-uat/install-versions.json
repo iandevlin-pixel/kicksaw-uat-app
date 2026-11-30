@@ -2,9 +2,9 @@
   "_comment": "Where the kicksaw-uat skill installs the Kicksaw UAT App from. Standard path: deploy the source of a tagged GitHub release. Update 'latest' when a new release is tagged. The package section is optional and unused until a package version exists.",
   "app": "Kicksaw UAT App",
   "latest": {
-    "version": "0.6.0",
-    "tag": "v0.6.0",
-    "notes": "Fixes from the first install in another client's org: the app's tests no longer insert an Account or unneeded test users (client validation rules can't fail the install); scripts/install.sh installs or upgrades in one command; new settings Bug_Ticket_Type__c and Acceptance_Criteria_Source__c; the Default record ships with a blank Status Mapping. Upgrade: no setup change; fill the two new settings at the next run (ask the project lead how bugs go to Jira)."
+    "version": "0.6.1",
+    "tag": "v0.6.1",
+    "notes": "Tester access: the Kicksaw UAT App - End User permission set now grants Run Flows (without it the New UAT Feedback utility item was hidden from testers whose profile lacks Run Flows) and shows the UAT Stories tab; the Admin set grants Run Flows too. The readiness check also checks this computer (sf, git, python3, cloud or local session) and tester access. Upgrade: no setup change; a project that added its own Run Flows permission set or patched the tab can drop that after upgrading."
   },
   "source": {
     "repo": "https://github.com/iandevlin-pixel/kicksaw-uat-app.git",

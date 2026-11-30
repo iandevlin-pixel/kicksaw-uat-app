@@ -32,8 +32,10 @@ Prerequisites (check them; ask for what's missing):
    security sign-off first. If any of that is missing, don't work around it: the deploy and the queries run from the
    person's own terminal (a Claude Code session on their computer, or commands they run and paste back).
 2. **Jira access** to the client's Jira project: the Atlassian connector (MCP) or API access.
-3. **git** installed, to download the app's source from https://github.com/iandevlin-pixel/kicksaw-uat-app. The repo is public,
-   so no GitHub login is needed. Only used to install or upgrade the app.
+3. **git** and **python3** installed: git downloads the app's source from
+   https://github.com/iandevlin-pixel/kicksaw-uat-app (the repo is public, so no GitHub login is needed), and the
+   install script and the sprint list view script need python3. Only used to install or upgrade the app and for
+   sprint views.
 4. **The client's AI approval** to have an AI assistant read their UAT records (many clients need this, government
    and health clients especially). Don't triage until it's confirmed.
 
@@ -98,6 +100,8 @@ which) or **Needed first** (setup stops until it's done). Never guess a value: s
 | 10 | Testers and reviewers | count active standard users; who already has the `Kicksaw_UAT_App*` permission sets | Setup asks who they are |
 | 11 | Where testers test | list the org's Lightning apps; which already have New UAT Feedback | Setup adds it to the apps picked |
 | 12a | Slack alerts | `Slack_Alerts_Enabled__c`; does named credential `Kicksaw_UAT_Slack` exist and point at a real webhook (not `REPLACE_WITH_WEBHOOK_PATH`)? | Optional: setup step 5 |
+| 13 | This computer | `sf --version`, `git --version`, `python3 --version`; is this session on the person's own computer or in Anthropic's cloud, and did the `Organization` query in check 8 get through? | Needed first: install what is missing. A cloud session that can't reach Salesforce: run from the person's own computer, or get Salesforce added to the allowlist (Prerequisite 1) |
+| 14 | Tester access | if the app is installed: `SELECT PermissionsRunFlow FROM PermissionSet WHERE Name = 'Kicksaw_UAT_App_End_User'` (true from 0.6.1), and the set shows the UAT Stories tab | Older than 0.6.1: the upgrade fixes both. Without Run Flows the New UAT Feedback utility item is hidden from testers; without the tab setting testers can't see UAT Stories |
 | 12 | Client AI approval | ask the person: is AI reading UAT records approved for this client? | Needed first for triage (install and feedback collection can go ahead) |
 
 Output, in this shape (plain words, one line each, worst first inside each group):

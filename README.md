@@ -1,6 +1,6 @@
 # Kicksaw UAT Testing Application
 
-> **Kicksaw UAT App 0.6.1 (UAT App v2).** Source of truth for installs is the tagged release in
+> **Kicksaw UAT App 0.6.1 (UAT App v2), Claude plugin 0.7.0.** Source of truth for installs is the tagged release in
 > [iandevlin-pixel/kicksaw-uat-app](https://github.com/iandevlin-pixel/kicksaw-uat-app), based on Kicksaw's original
 > repo [Kicksaw-Consulting/internal-uat-application](https://github.com/Kicksaw-Consulting/internal-uat-application)
 > (v1 and its install links live there, unchanged). Install with the `kicksaw-uat` skill (see "Install UAT App v2").
@@ -30,7 +30,7 @@ Test cases and test runs (v1) are still included and unchanged.
   Triage Schedule, Instant Runs. Set these per project.
 * **Flows**: Create UAT Feedback Item (form), Before Save (fills the story's Jira URL), Request Triage (5 min after any
   new item), Request Work, Work Request Fire (calls the triage routine when Instant Runs is on), Create Jira Ticket.
-* **Skill**: `skills/kicksaw-uat` runs the whole UAT process for any project: setup, story sync, triage, Jira, status sync and reporting. Name the project and it finds the rest. See its SKILL.md.
+* **Skill**: the `kicksaw-uat` Claude plugin (`plugins/kicksaw-uat/skills/kicksaw-uat`) runs the whole UAT process for any project: setup, story sync, triage, Jira, status sync and reporting. Name the project and it finds the rest. See its SKILL.md.
 * **UAT Review** (tab, `uatReview` LWC + `UatReviewController`): Kicksaw reviewers go through feedback one item at a time ("3 of 15"), see the tester's report and the triage proposal, and decide: Create Jira ticket (Bug / Enhancement), Resolve without Jira (Training, Not a Bug, Duplicate, Won't Do, with a Final Resolution), or Needs info (back to the tester). No "mark all": every item gets its own decision. Needs the UAT_Kicksaw_Reviewer custom permission (Kicksaw_UAT_App).
   * Everything a Jira ticket needs is on the card: determination, tested story, severity and the proposed resolution (a text box that grows with its text). The record page's Create Jira Ticket action still works but isn't needed for review.
   * The card fills the window; on small screens it falls back to normal page scrolling.
@@ -80,7 +80,7 @@ are testers and reviewers. Production always needs an explicit yes first. It dep
 release exists, never on routine runs.
 
 **With the install script** (the same steps the skill runs). Download the latest release, then run the script with
-your org's alias. The tag is `latest.tag` in `skills/kicksaw-uat/install-versions.json`; `my-uat-sandbox` stands for
+your org's alias. The tag is `latest.tag` in `plugins/kicksaw-uat/skills/kicksaw-uat/install-versions.json`; `my-uat-sandbox` stands for
 your alias. Both commands can be pasted as they are once the alias is changed:
 ```bash
 git clone --depth 1 --branch v0.6.1 https://github.com/iandevlin-pixel/kicksaw-uat-app.git && cd kicksaw-uat-app
@@ -115,9 +115,13 @@ Then set `Installed_Version__c` on Kicksaw UAT Setting `Default` to the version 
 # Share this skill with the Kicksaw team
 
 The `kicksaw-uat` skill is for any Kicksaw project; nothing client-specific is in it (each project's values live in
-that org's Kicksaw UAT Setting). The folder `skills/kicksaw-uat/` is self-contained (`SKILL.md` +
-`install-versions.json`). To use it:
-- **Claude Code:** copy `skills/kicksaw-uat` into `~/.claude/skills/`, then `/kicksaw-uat <project>`.
+that org's Kicksaw UAT Setting). This repo is also a Claude plugin marketplace, so the skill updates itself:
+- **Claude (recommended):** Customize > Plugins > Add marketplace `iandevlin-pixel/kicksaw-uat-app`, install
+  **kicksaw-uat**, and turn on Sync automatically. In a terminal: `claude plugin marketplace add
+  iandevlin-pixel/kicksaw-uat-app`, then `claude plugin install kicksaw-uat@kicksaw-uat`. Then `/kicksaw-uat <project>`.
+  The plugin has no hooks and no MCP servers. Remove any copy of the skill you saved on its own.
+- **Copy by hand:** the folder `plugins/kicksaw-uat/skills/kicksaw-uat/` is self-contained (`SKILL.md`, `install-versions.json`,
+  `scripts/check_prereqs.sh`, `persona-template.md`); copy it into `~/.claude/skills/`. It won't update itself.
 - **Codex** (or another agent that reads `AGENTS.md`): open this repo; `AGENTS.md` points to the skill.
 - **Whole company:** an org admin can add the folder as an organization skill in claude.ai so every consultant has it.
 

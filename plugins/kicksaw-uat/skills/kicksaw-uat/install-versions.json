@@ -1,0 +1,37 @@
+{
+  "_comment": "Where the kicksaw-uat skill installs the Kicksaw UAT App from. Standard path: deploy the source of a tagged GitHub release. Update 'latest' when a new release is tagged. The package section is optional and unused until a package version exists.",
+  "app": "Kicksaw UAT App",
+  "latest": {
+    "version": "0.6.1",
+    "tag": "v0.6.1",
+    "notes": "Tester access: the Kicksaw UAT App - End User permission set now grants Run Flows (without it the New UAT Feedback utility item was hidden from testers whose profile lacks Run Flows) and shows the UAT Stories tab; the Admin set grants Run Flows too. The readiness check also checks this computer (sf, git, python3, cloud or local session) and tester access. Upgrade: no setup change; a project that added its own Run Flows permission set or patched the tab can drop that after upgrading."
+  },
+  "source": {
+    "repo": "https://github.com/iandevlin-pixel/kicksaw-uat-app.git",
+    "visibility": "public: anyone can download a release; no GitHub login needed",
+    "manifest": "manifest/uat-app.xml",
+    "firstInstallManifest": "manifest/first-install.xml",
+    "removalsPerRelease": "release/<tag>/destructiveChanges.xml",
+    "testClasses": [
+      "UatReviewControllerTest",
+      "TestManagementControllerTest",
+      "NavigationServiceControllerTest",
+      "multiselectToCollection_Test",
+      "UatSlackAlertTest"
+    ],
+    "slackAlertsOnce": "slack-alerts (deploy once at setup when the project wants Slack alerts; never on upgrade)",
+    "installScript": "scripts/install.sh (run from the release folder with the org alias; see setup step 1.6)"
+  },
+  "package": {
+    "_comment": "Optional, for a one-click install link later. TBD until a package version is built.",
+    "commercial": {
+      "packageVersionId": "TBD"
+    },
+    "govCloud": {
+      "packageVersionId": "TBD"
+    },
+    "sandboxInstallUrl": "https://test.salesforce.com/packaging/installPackage.apexp?p0=<packageVersionId>",
+    "productionInstallUrl": "https://login.salesforce.com/packaging/installPackage.apexp?p0=<packageVersionId>",
+    "govCloudInstallUrl": "https://<mydomain>.my.salesforce.com/packaging/installPackage.apexp?p0=<packageVersionId>"
+  }
+}

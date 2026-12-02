@@ -3,7 +3,7 @@
 This file is for any coding agent (Codex, Claude Code, others). `CLAUDE.md` points here, so both read the same thing.
 
 ## Running UAT for a project
-Follow **`skills/kicksaw-uat/SKILL.md`**: setup, story sync, triage, Jira, status sync and reporting. The person
+Follow **`plugins/kicksaw-uat/skills/kicksaw-uat/SKILL.md`**: setup, story sync, triage, Jira, status sync and reporting. The person
 names the project; the skill finds the Jira project, the Salesforce org and the settings.
 
 ## Rules

@@ -1,0 +1,18 @@
+{
+  "name": "kicksaw-uat",
+  "owner": {
+    "name": "Kicksaw"
+  },
+  "metadata": {
+    "description": "The Kicksaw UAT App's Claude plugin. Add this repo as a marketplace in Claude (Customize, Plugins, Add marketplace) and install kicksaw-uat from it; turn on Sync automatically so each release reaches you."
+  },
+  "plugins": [
+    {
+      "name": "kicksaw-uat",
+      "source": "./plugins/kicksaw-uat",
+      "description": "Runs the Kicksaw UAT process for any client project: checks this computer and the project are ready, installs the Kicksaw UAT App in the client's sandbox, sets up personas and test users, loads Jira stories, triages tester feedback against the acceptance criteria, pushes bugs and enhancements to Jira, syncs status back, and reports.",
+      "version": "0.7.0",
+      "category": "delivery"
+    }
+  ]
+}

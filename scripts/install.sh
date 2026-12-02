@@ -43,7 +43,8 @@ cd "$(dirname "$0")/.."
 command -v sf >/dev/null || { echo "The Salesforce CLI (sf) is not installed." >&2; exit 1; }
 command -v python3 >/dev/null || { echo "python3 is not installed." >&2; exit 1; }
 
-VERSIONS=skills/kicksaw-uat/install-versions.json
+VERSIONS=plugins/kicksaw-uat/skills/kicksaw-uat/install-versions.json
+[ -f "$VERSIONS" ] || VERSIONS=skills/kicksaw-uat/install-versions.json   # releases before 0.7.0
 TMP=install-tmp
 rm -rf "$TMP"; mkdir -p "$TMP"
 trap 'rm -rf "$TMP"' EXIT

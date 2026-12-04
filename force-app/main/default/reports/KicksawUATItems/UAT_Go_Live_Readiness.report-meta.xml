@@ -16,7 +16,7 @@
             <columnToColumn>false</columnToColumn>
             <isUnlocked>true</isUnlocked>
             <operator>notEqual</operator>
-            <value>Resolved,Not a Bug,Duplicate,Won&apos;t Do</value>
+            <value>Resolved</value>
         </criteriaItems>
         <criteriaItems>
             <column>UAT_Feedback__c.Priority__c</column>

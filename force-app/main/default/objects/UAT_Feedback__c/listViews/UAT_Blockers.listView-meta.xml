@@ -18,7 +18,7 @@
     <filters>
         <field>Status__c</field>
         <operation>notEqual</operation>
-        <value>Resolved,Not a Bug,Duplicate,Won&apos;t Do</value>
+        <value>Resolved</value>
     </filters>
     <label>UAT - Blockers</label>
 </ListView>

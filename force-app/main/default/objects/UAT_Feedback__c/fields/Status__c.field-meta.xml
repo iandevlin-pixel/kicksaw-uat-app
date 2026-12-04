@@ -32,16 +32,19 @@
             <value>
                 <fullName>Not a Bug</fullName>
                 <default>false</default>
+                <isActive>false</isActive>
                 <label>Not a Bug</label>
             </value>
             <value>
                 <fullName>Duplicate</fullName>
                 <default>false</default>
+                <isActive>false</isActive>
                 <label>Duplicate</label>
             </value>
             <value>
                 <fullName>Won&apos;t Do</fullName>
                 <default>false</default>
+                <isActive>false</isActive>
                 <label>Won&apos;t Do</label>
             </value>
             <value>

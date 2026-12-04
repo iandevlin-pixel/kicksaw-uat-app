@@ -1,6 +1,6 @@
 # Kicksaw UAT Testing Application
 
-> **Kicksaw UAT App 0.8.0 (UAT App v2), Claude plugin 0.8.0.** Source of truth for installs is the tagged release in
+> **Kicksaw UAT App 0.9.0 (UAT App v2), Claude plugin 0.9.0.** Source of truth for installs is the tagged release in
 > [iandevlin-pixel/kicksaw-uat-app](https://github.com/iandevlin-pixel/kicksaw-uat-app), based on Kicksaw's original
 > repo [Kicksaw-Consulting/internal-uat-application](https://github.com/Kicksaw-Consulting/internal-uat-application)
 > (v1 and its install links live there, unchanged). Install with the `kicksaw-uat` skill (see "Install UAT App v2").
@@ -51,6 +51,8 @@ data migration): fields `Claude_Proposed_Resolution__c`, `Claude_Classification_
 external credential `Claude_UAT_Triage` (principal `Claude_Principal`); external service `ClaudeUATTriage`; flow element
 `Set_Has_Claude_Proposal`. The triage skill works from Claude Code or Codex (`AGENTS.md` / `CLAUDE.md` point to it).
 
+**Version 0.9.0 (Dec 2026):** Statuses: Resolved is now the only closed status and the last step of the path (New, In Progress, Ready for Retest, Resolved). Not a Bug, Duplicate and Won't Do are switched off as statuses; why an item closed is in Kicksaw Determination, which gains Duplicate and Won't Do. UAT Review's Resolve without Jira sets Status Resolved and the decision as the determination. Testers are notified as before: at Ready for Retest and when an item is resolved as Not a Bug, Duplicate or Won't Do. The Closed and Blockers list views and the open-item reports now use Resolved alone. Upgrade: move any items with Status Not a Bug, Duplicate or Won't Do to Resolved first (no notice under the old flow), then set their determination.
+
 **Version 0.8.0 (Dec 2026):** a new **Sprint** text field (like Sprint on UAT Story) so testers and reviewers can record which UAT sprint an item came from. It sits in the Tester section of the feedback page above Tested Story and is a column in every UAT Feedback list view. Testers and Kicksaw reviewers can edit it; the integration user can read it. Not on the New UAT Feedback form yet. Upgrade: no setup change.
 
 **Version 0.6.1 (Nov 2026):** tester access. **Kicksaw UAT App - End User** now grants **Run Flows** (without it the New UAT Feedback utility item is hidden from testers whose profile doesn't have Run Flows) and shows the **UAT Stories** tab, so testers can open a story and read its acceptance criteria and test steps. The Admin set grants Run Flows too. The skill's readiness check now also checks the computer it runs on (Salesforce CLI, git, python3, cloud or local session) and tester access. Upgrade: no setup change; a project that added its own Run Flows permission set or patched the tab can drop that after upgrading.
@@ -85,7 +87,7 @@ release exists, never on routine runs.
 your org's alias. The tag is `latest.tag` in `plugins/kicksaw-uat/skills/kicksaw-uat/install-versions.json`; `my-uat-sandbox` stands for
 your alias. Both commands can be pasted as they are once the alias is changed:
 ```bash
-git clone --depth 1 --branch v0.8.0 https://github.com/iandevlin-pixel/kicksaw-uat-app.git && cd kicksaw-uat-app
+git clone --depth 1 --branch v0.9.0 https://github.com/iandevlin-pixel/kicksaw-uat-app.git && cd kicksaw-uat-app
 ```
 ```bash
 bash scripts/install.sh my-uat-sandbox
@@ -106,7 +108,7 @@ First install only (the org has no Kicksaw UAT Setting records yet):
 ```bash
 sf project deploy start -o my-uat-sandbox --manifest manifest/first-install.xml
 ```
-Then set `Installed_Version__c` on Kicksaw UAT Setting `Default` to the version and tag, for example `0.8.0 (v0.8.0)`.
+Then set `Installed_Version__c` on Kicksaw UAT Setting `Default` to the version and tag, for example `0.9.0 (v0.9.0)`.
 
 - `manifest/uat-app.xml` leaves out profiles and the settings records, so a redeploy never overwrites a project's
   settings or the client's profiles. Access comes from the app's permission sets.

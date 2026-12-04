@@ -13,7 +13,7 @@
     <filters>
         <field>Status__c</field>
         <operation>equals</operation>
-        <value>Resolved,Not a Bug,Duplicate,Won&apos;t Do</value>
+        <value>Resolved</value>
     </filters>
     <label>UAT - Closed</label>
 </ListView>

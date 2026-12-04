@@ -215,7 +215,7 @@
     <formulas>
         <name>fxStatus</name>
         <dataType>String</dataType>
-        <expression>TEXT({!$Record.Status__c})</expression>
+        <expression>IF(ISPICKVAL({!$Record.Status__c}, &quot;Resolved&quot;) &amp;&amp; NOT(ISBLANK(TEXT({!$Record.Kicksaw_Determination__c}))), TEXT({!$Record.Kicksaw_Determination__c}), TEXT({!$Record.Status__c}))</expression>
     </formulas>
     <formulas>
         <name>fxTitle</name>
@@ -295,7 +295,7 @@
         <connector>
             <targetReference>Get_Setting</targetReference>
         </connector>
-        <filterFormula>OR(AND(ISCHANGED({!$Record.Kicksaw_Determination__c}), ISPICKVAL({!$Record.Kicksaw_Determination__c}, &quot;Needs Info&quot;)), AND(ISCHANGED({!$Record.Status__c}), OR(ISPICKVAL({!$Record.Status__c}, &quot;Ready for Retest&quot;), ISPICKVAL({!$Record.Status__c}, &quot;Not a Bug&quot;), ISPICKVAL({!$Record.Status__c}, &quot;Duplicate&quot;), ISPICKVAL({!$Record.Status__c}, &quot;Won&apos;t Do&quot;))))</filterFormula>
+        <filterFormula>OR(AND(ISCHANGED({!$Record.Kicksaw_Determination__c}), ISPICKVAL({!$Record.Kicksaw_Determination__c}, &quot;Needs Info&quot;)), AND(ISCHANGED({!$Record.Status__c}), OR(ISPICKVAL({!$Record.Status__c}, &quot;Ready for Retest&quot;), AND(ISPICKVAL({!$Record.Status__c}, &quot;Resolved&quot;), OR(ISPICKVAL({!$Record.Kicksaw_Determination__c}, &quot;Not a Bug&quot;), ISPICKVAL({!$Record.Kicksaw_Determination__c}, &quot;Duplicate&quot;), ISPICKVAL({!$Record.Kicksaw_Determination__c}, &quot;Won&apos;t Do&quot;))))))</filterFormula>
         <object>UAT_Feedback__c</object>
         <recordTriggerType>Update</recordTriggerType>
         <triggerType>RecordAfterSave</triggerType>

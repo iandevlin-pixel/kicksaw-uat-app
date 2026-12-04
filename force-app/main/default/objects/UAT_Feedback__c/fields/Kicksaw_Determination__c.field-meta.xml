@@ -34,6 +34,16 @@
                 <default>false</default>
                 <label>Training</label>
             </value>
+            <value>
+                <fullName>Duplicate</fullName>
+                <default>false</default>
+                <label>Duplicate</label>
+            </value>
+            <value>
+                <fullName>Won&apos;t Do</fullName>
+                <default>false</default>
+                <label>Won&apos;t Do</label>
+            </value>
         </valueSetDefinition>
     </valueSet>
 </CustomField>

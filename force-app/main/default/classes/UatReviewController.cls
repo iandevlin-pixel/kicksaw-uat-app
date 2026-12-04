@@ -1,7 +1,8 @@
 /**
  * Back end for the uatReview component (Kicksaw UAT App v2): Kicksaw reviewers work through
  * UAT Feedback one item at a time and decide, for each, whether it becomes a Jira ticket
- * (Bug / Enhancement) or is resolved in Salesforce (Training, Not a Bug, Duplicate, Won't Do),
+ * (Bug / Enhancement) or is resolved in Salesforce (Training, Not a Bug, Duplicate, Won't Do: Status Resolved, the
+ * decision kept in Kicksaw Determination),
  * or goes back to the tester (Needs Info). There is deliberately no "mark all" action.
  */
 public with sharing class UatReviewController {
@@ -10,10 +11,9 @@ public with sharing class UatReviewController {
         'Blocker' => 0, 'High' => 1, 'Medium' => 2, 'Low' => 3
     };
     private static final Set<String> JIRA_TYPES = new Set<String>{ 'Bug', 'Enhancement' };
-    private static final Map<String, String> RESOLVE_STATUS = new Map<String, String>{
-        'Training' => 'Resolved', 'Not a Bug' => 'Not a Bug', 'Duplicate' => 'Duplicate', 'Won\'t Do' => 'Won\'t Do'
-    };
-    private static final Set<String> DETERMINATIONS = new Set<String>{ 'Bug', 'Enhancement', 'Not a Bug', 'Needs Info', 'Training' };
+    // Decisions that close an item in Salesforce. Every one sets Status to Resolved; the decision itself is kept in
+    // Kicksaw Determination, which says why the item closed.
+    private static final Set<String> RESOLVE_DECISIONS = new Set<String>{ 'Training', 'Not a Bug', 'Duplicate', 'Won\'t Do' };
     // Determinations "Next" can save without acting on them; the item stays in the To review queue until a
     // reviewer creates the Jira ticket, resolves it or sends it back.
     private static final Set<String> DRAFT_DETERMINATIONS = new Set<String>{ 'Bug', 'Enhancement', 'Not a Bug', 'Training' };
@@ -124,7 +124,8 @@ public with sharing class UatReviewController {
     /**
      * Saves the reviewer's decision on one item.
      * @param action      'jira' (Bug / Enhancement: requests a Jira ticket),
-     *                    'resolve' (Training, Not a Bug, Duplicate, Won't Do: closes it in Salesforce),
+     *                    'resolve' (Training, Not a Bug, Duplicate, Won't Do: Status Resolved, the decision in
+     *                    Kicksaw Determination),
      *                    'needsInfo' (sends it back to the tester)
      * @param decision    Bug, Enhancement, Training, Not a Bug, Duplicate or Won't Do
      * @param proposal    the (edited) proposed resolution; it goes into the Jira ticket
@@ -151,7 +152,7 @@ public with sharing class UatReviewController {
             item.Jira_Requested_At__c = System.now();
             item.Jira_Sync_Status__c = 'Requested';
         } else if (action == 'resolve') {
-            if (!RESOLVE_STATUS.containsKey(decision)) {
+            if (!RESOLVE_DECISIONS.contains(decision)) {
                 throw new AuraHandledException('Pick Training, Not a Bug, Duplicate or Won\'t Do to resolve without Jira.');
             }
             if (String.isBlank(resolution)) {
@@ -160,10 +161,8 @@ public with sharing class UatReviewController {
             if (decision == 'Duplicate' && duplicateOf == null) {
                 throw new AuraHandledException('Pick the original item for a duplicate.');
             }
-            if (DETERMINATIONS.contains(decision)) {
-                item.Kicksaw_Determination__c = decision;
-            }
-            item.Status__c = RESOLVE_STATUS.get(decision);
+            item.Kicksaw_Determination__c = decision;
+            item.Status__c = 'Resolved';
             item.Resolution__c = resolution;
             item.Duplicate_Of__c = decision == 'Duplicate' ? duplicateOf : null;
         } else if (action == 'needsInfo') {

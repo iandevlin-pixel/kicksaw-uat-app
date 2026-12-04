@@ -456,6 +456,13 @@ severity and proposed resolution. **Next** (→) saves those edits and a Bug / E
 determination *without* requesting Jira, so an item can have `Kicksaw_Determination__c` set and
 `Needs_Jira_Ticket__c = false`: it is still waiting for a decision; don't push it.
 
+**Statuses (app 0.9.0 and later):** `Status__c` runs New → In Progress → Ready for Retest → Resolved, and Resolved is the
+only closed status. Why an item closed is in `Kicksaw_Determination__c`: Training, Not a Bug, Duplicate (with
+`Duplicate_Of__c`) or Won't Do; a fixed Bug or Enhancement keeps its determination. Resolve without Jira sets Status to
+Resolved and the decision as the determination. The tester is notified at Ready for Retest and when an item is
+Resolved as Not a Bug, Duplicate or Won't Do. Orgs upgraded from older versions may still have items with Status Not
+a Bug, Duplicate or Won't Do (switched off): set them to Resolved, then set the matching determination.
+
 Pick up `Needs_Jira_Ticket__c = true AND JIRA_Ticket_URL__c = null AND Kicksaw_Determination__c IN ('Bug','Enhancement')`.
 Only bugs and enhancements go to Jira; everything else is resolved in Salesforce with a Final Resolution.
 - Bug → the issue type in `Bug_Ticket_Type__c`, summary `<Subtask_Prefix__c> <item summary>`. A bug needs a tested

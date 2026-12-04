@@ -93,7 +93,10 @@ private class UatReviewControllerTest {
 
             // Duplicate
             UatReviewController.decide(queue[2].id, 'resolve', 'Duplicate', null, 'Same as the other item.', queue[0].id, null, null);
-            System.assertEquals('Duplicate', [SELECT Status__c FROM UAT_Feedback__c WHERE Id = :queue[2].id].Status__c);
+            UAT_Feedback__c dup = [SELECT Status__c, Kicksaw_Determination__c, Duplicate_Of__c FROM UAT_Feedback__c WHERE Id = :queue[2].id];
+            System.assertEquals('Resolved', dup.Status__c);
+            System.assertEquals('Duplicate', dup.Kicksaw_Determination__c);
+            System.assertEquals(queue[0].id, dup.Duplicate_Of__c);
 
             // Needs info
             UatReviewController.decide(queue[3].id, 'needsInfo', null, null, 'Which inquiry was it?', null, null, null);

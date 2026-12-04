@@ -5,6 +5,7 @@
     <columns>Type__c</columns>
     <columns>Priority__c</columns>
     <columns>Status__c</columns>
+    <columns>Sprint__c</columns>
     <columns>Jira_Sync_Status__c</columns>
     <columns>Jira_Requested_At__c</columns>
     <columns>JIRA_Ticket_URL__c</columns>

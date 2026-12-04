@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Sprint__c</fullName>
+    <description>The UAT sprint or round the tester was testing in when they logged this feedback, for example Sprint 2. Typed by the tester or a Kicksaw reviewer on the feedback record; used to group and filter feedback by sprint in list views and reports. Text, matching Sprint on UAT Story.</description>
+    <externalId>false</externalId>
+    <inlineHelpText>The sprint you were testing, for example Sprint 2.</inlineHelpText>
+    <label>Sprint</label>
+    <length>255</length>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

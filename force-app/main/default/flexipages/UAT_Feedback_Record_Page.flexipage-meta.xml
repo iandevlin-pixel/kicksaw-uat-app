@@ -71,6 +71,16 @@
                     <name>uiBehavior</name>
                     <value>none</value>
                 </fieldInstanceProperties>
+                <fieldItem>Record.Sprint__c</fieldItem>
+                <identifier>RecordSprint_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
                 <fieldItem>Record.Tested_Story__c</fieldItem>
                 <identifier>RecordTested_Story_cField</identifier>
             </fieldInstance>

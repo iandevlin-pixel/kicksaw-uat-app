@@ -2,9 +2,9 @@
   "_comment": "Where the kicksaw-uat skill installs the Kicksaw UAT App from. Standard path: deploy the source of a tagged GitHub release. Update 'latest' when a new release is tagged. The package section is optional and unused until a package version exists.",
   "app": "Kicksaw UAT App",
   "latest": {
-    "version": "0.6.1",
-    "tag": "v0.6.1",
-    "notes": "Tester access: the Kicksaw UAT App - End User permission set now grants Run Flows (without it the New UAT Feedback utility item was hidden from testers whose profile lacks Run Flows) and shows the UAT Stories tab; the Admin set grants Run Flows too. The readiness check also checks this computer (sf, git, python3, cloud or local session) and tester access. Upgrade: no setup change; a project that added its own Run Flows permission set or patched the tab can drop that after upgrading."
+    "version": "0.8.0",
+    "tag": "v0.8.0",
+    "notes": "Sprint on UAT Feedback: a new Sprint text field (like Sprint on UAT Story) so testers and reviewers can record which UAT sprint an item came from. It sits in the Tester section of the feedback page above Tested Story and is a column in every UAT Feedback list view. Testers and Kicksaw reviewers can edit it; the integration user can read it. Not on the New UAT Feedback form yet. Upgrade: no setup change."
   },
   "source": {
     "repo": "https://github.com/iandevlin-pixel/kicksaw-uat-app.git",

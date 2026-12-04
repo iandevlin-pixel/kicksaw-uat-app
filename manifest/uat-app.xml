@@ -107,6 +107,7 @@
         <members>UAT_Feedback__c.Retest_Failed_At__c</members>
         <members>UAT_Feedback__c.Retest_Notes__c</members>
         <members>UAT_Feedback__c.Retest_Of__c</members>
+        <members>UAT_Feedback__c.Sprint__c</members>
         <members>UAT_Feedback__c.Status__c</members>
         <members>UAT_Feedback__c.Steps__c</members>
         <members>UAT_Feedback__c.Story_Suggested_by_Claude__c</members>

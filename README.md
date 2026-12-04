@@ -1,6 +1,6 @@
 # Kicksaw UAT Testing Application
 
-> **Kicksaw UAT App 0.6.1 (UAT App v2), Claude plugin 0.7.0.** Source of truth for installs is the tagged release in
+> **Kicksaw UAT App 0.8.0 (UAT App v2), Claude plugin 0.8.0.** Source of truth for installs is the tagged release in
 > [iandevlin-pixel/kicksaw-uat-app](https://github.com/iandevlin-pixel/kicksaw-uat-app), based on Kicksaw's original
 > repo [Kicksaw-Consulting/internal-uat-application](https://github.com/Kicksaw-Consulting/internal-uat-application)
 > (v1 and its install links live there, unchanged). Install with the `kicksaw-uat` skill (see "Install UAT App v2").
@@ -51,6 +51,8 @@ data migration): fields `Claude_Proposed_Resolution__c`, `Claude_Classification_
 external credential `Claude_UAT_Triage` (principal `Claude_Principal`); external service `ClaudeUATTriage`; flow element
 `Set_Has_Claude_Proposal`. The triage skill works from Claude Code or Codex (`AGENTS.md` / `CLAUDE.md` point to it).
 
+**Version 0.8.0 (Dec 2026):** a new **Sprint** text field (like Sprint on UAT Story) so testers and reviewers can record which UAT sprint an item came from. It sits in the Tester section of the feedback page above Tested Story and is a column in every UAT Feedback list view. Testers and Kicksaw reviewers can edit it; the integration user can read it. Not on the New UAT Feedback form yet. Upgrade: no setup change.
+
 **Version 0.6.1 (Nov 2026):** tester access. **Kicksaw UAT App - End User** now grants **Run Flows** (without it the New UAT Feedback utility item is hidden from testers whose profile doesn't have Run Flows) and shows the **UAT Stories** tab, so testers can open a story and read its acceptance criteria and test steps. The Admin set grants Run Flows too. The skill's readiness check now also checks the computer it runs on (Salesforce CLI, git, python3, cloud or local session) and tester access. Upgrade: no setup change; a project that added its own Run Flows permission set or patched the tab can drop that after upgrading.
 **Version 0.6.0 (Nov 2026):** fixes from the first install in another client's org. (1) The app's tests no longer create an Account or test users where they don't need to, so a client's validation rules or required fields can't fail the install; the two review test users that are still needed fill any custom User field the org requires. (2) `scripts/install.sh` installs or upgrades in one command. (3) New settings **Bug Ticket Type** (Sub-task, Task or Bug) and **Acceptance Criteria Source**, so a later or scheduled run knows what the project chose. (4) The `Default` settings record no longer ships a sample Status Mapping. (5) Skill: cloud sessions need Salesforce on the network allowlist; the description has no angle brackets, so it can be saved to a claude.ai account. Upgrade: no setup change; fill the two new settings at the next run.
 **Version 0.5.4 (Nov 2026):** the Slack alert's details box says **Severity** instead of Priority (it still shows the Priority field, and the color bar still follows it). No setup change.
@@ -83,7 +85,7 @@ release exists, never on routine runs.
 your org's alias. The tag is `latest.tag` in `plugins/kicksaw-uat/skills/kicksaw-uat/install-versions.json`; `my-uat-sandbox` stands for
 your alias. Both commands can be pasted as they are once the alias is changed:
 ```bash
-git clone --depth 1 --branch v0.6.1 https://github.com/iandevlin-pixel/kicksaw-uat-app.git && cd kicksaw-uat-app
+git clone --depth 1 --branch v0.8.0 https://github.com/iandevlin-pixel/kicksaw-uat-app.git && cd kicksaw-uat-app
 ```
 ```bash
 bash scripts/install.sh my-uat-sandbox
@@ -104,7 +106,7 @@ First install only (the org has no Kicksaw UAT Setting records yet):
 ```bash
 sf project deploy start -o my-uat-sandbox --manifest manifest/first-install.xml
 ```
-Then set `Installed_Version__c` on Kicksaw UAT Setting `Default` to the version and tag, for example `0.6.1 (v0.6.1)`.
+Then set `Installed_Version__c` on Kicksaw UAT Setting `Default` to the version and tag, for example `0.8.0 (v0.8.0)`.
 
 - `manifest/uat-app.xml` leaves out profiles and the settings records, so a redeploy never overwrites a project's
   settings or the client's profiles. Access comes from the app's permission sets.

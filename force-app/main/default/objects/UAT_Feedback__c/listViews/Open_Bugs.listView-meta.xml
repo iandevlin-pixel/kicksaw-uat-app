@@ -4,6 +4,7 @@
     <columns>NAME</columns>
     <columns>SubmittedBy__c</columns>
     <columns>Status__c</columns>
+    <columns>Sprint__c</columns>
     <columns>Description__c</columns>
     <columns>Steps__c</columns>
     <columns>Type__c</columns>

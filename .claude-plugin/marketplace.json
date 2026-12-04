@@ -11,7 +11,7 @@
       "name": "kicksaw-uat",
       "source": "./plugins/kicksaw-uat",
       "description": "Runs the Kicksaw UAT process for any client project: checks this computer and the project are ready, installs the Kicksaw UAT App in the client's sandbox, sets up personas and test users, loads Jira stories, triages tester feedback against the acceptance criteria, pushes bugs and enhancements to Jira, syncs status back, and reports.",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "category": "delivery"
     }
   ]

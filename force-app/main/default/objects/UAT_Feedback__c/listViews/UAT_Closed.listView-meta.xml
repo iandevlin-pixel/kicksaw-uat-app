@@ -5,6 +5,7 @@
     <columns>Type__c</columns>
     <columns>Priority__c</columns>
     <columns>Status__c</columns>
+    <columns>Sprint__c</columns>
     <columns>Tested_Story_Jira__c</columns>
     <columns>Kicksaw_Determination__c</columns>
     <columns>CREATED_DATE</columns>

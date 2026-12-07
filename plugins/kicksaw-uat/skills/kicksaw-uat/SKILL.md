@@ -422,13 +422,26 @@ For every item (Bug, Enhancement or Training):
 4. Propose one of: **Bug** (misses an AC), **Enhancement** (beyond the ACs), **Training** (works as built; the tester
    needs to know how), **Not a Bug** (works as designed), **Duplicate** (name it), **Needs Info** (say what's missing).
 5. Write, and never touch `Kicksaw_Determination__c`, `Status__c` or `Needs_Jira_Ticket__c` (Kicksaw decides):
-   - `Claude_Proposed_Resolution__c`: "Proposed: <classification>" then what to do
-   - `Claude_Repro_Steps__c`: numbered steps
-   - `Claude_Classification_Reasoning__c`: why, with sources; if you suggested the story, start with
-     "Story suggested by triage: <KEY> ..." (quote the AC, the story key, the duplicate item, the configuration
-     checked). Rewrite it each run.
-   - **Wording in records:** never name the AI tool or model in anything you write to Salesforce or Jira
-     ("Triage", "triage suggests", not a product name). The `Claude_*` API names are legacy; the labels are neutral.
+   - `Claude_Proposed_Resolution__c` (**Proposed Resolution**): first line exactly "Proposed: <classification>"
+     (UAT Review reads it to pre-pick the decision), then two to four short sentences on what we should do.
+   - `Claude_Repro_Steps__c` (**Repro Steps**): numbered steps a tester or developer can follow, one action each.
+   - `Claude_Classification_Reasoning__c` (**Classification Reasoning**, read by Kicksaw reviewers): why, in plain
+     words. Name the story by key and quote the acceptance criterion briefly. Say what you looked at as a person
+     would ("The inquiry is Smoking Cessation and was completed at 10:23"). If you suggested the story, say so in a
+     sentence ("We matched this to FHCCNSMS-11 because..."). Rewrite it each run.
+   - **Write in the voice of the Kicksaw consultant on the project** (Ian, Dec 7 2026). Every field you write in a
+     record, the Final Resolution notes for testers too, should read as if a person at Kicksaw wrote it:
+     - Use "we" for what Kicksaw checked, built or will do, and "you" when writing to the tester.
+     - Short sentences, plain words, contractions are fine. No em dashes.
+     - Use field labels and plain names (Status, the Comments tab, the Send screen), never API names, flow or
+       validation rule names, record Ids or SOQL.
+     - Never write machine phrases: "Story suggested by triage:", "Checked in the org:", "the triage user",
+       "Configuration not checked", "as built per AC #4". Say the same thing the way a consultant would.
+     - Never name the AI tool or model, and don't call the author "triage" in the text. The `Claude_*` API
+       names are legacy; the labels are neutral.
+     - Final Resolution (tester-facing) opens with a dated lead, such as "Resolved on December 4." or "Update,
+       December 7.", says what changed or how to do it, and ends with a "Please check:" step when there's
+       something to retest.
    - `Last_Triage_Run__c` = now
 
 ### 2.2b Recheck Needs Info items the tester answered

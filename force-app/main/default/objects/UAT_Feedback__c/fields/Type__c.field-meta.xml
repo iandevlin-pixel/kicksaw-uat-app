@@ -24,6 +24,11 @@
                 <default>false</default>
                 <label>Training</label>
             </value>
+            <value>
+                <fullName>Duplicate</fullName>
+                <default>false</default>
+                <label>Duplicate</label>
+            </value>
         </valueSetDefinition>
     </valueSet>
 </CustomField>

@@ -2,9 +2,9 @@
   "_comment": "Where the kicksaw-uat skill installs the Kicksaw UAT App from. Standard path: deploy the source of a tagged GitHub release. Update 'latest' when a new release is tagged. The package section is optional and unused until a package version exists.",
   "app": "Kicksaw UAT App",
   "latest": {
-    "version": "0.9.0",
-    "tag": "v0.9.0",
-    "notes": "Statuses: Resolved is now the only closed status and the last step of the path (New, In Progress, Ready for Retest, Resolved). Not a Bug, Duplicate and Won't Do are switched off as statuses; why an item closed is in Kicksaw Determination, which gains Duplicate and Won't Do. UAT Review's Resolve without Jira sets Status Resolved and the decision as the determination. Testers are notified as before: at Ready for Retest and when an item is resolved as Not a Bug, Duplicate or Won't Do. The Closed and Blockers list views and the open-item reports now use Resolved alone. Upgrade: move any items with Status Not a Bug, Duplicate or Won't Do to Resolved first (no notice under the old flow), then set their determination."
+    "version": "0.10.0",
+    "tag": "v0.10.0",
+    "notes": "Slack alert fields: the alert now also sends summary (the tester's Description, first 150 characters), sprint, type, severity, a severity circle (severity_dot) and each field on its own, so a Workflow Builder message can show bold labels with normal-text values; the 0.9.0 keys are still sent, so existing workflows keep working until their layout is updated. Type gains Duplicate. The kicksaw-uat skill writes triage text in the Kicksaw consultant's voice (we/you, plain words, no API names or machine phrases). Upgrade: no setup change; update the Slack workflow's variables and message to use the new fields."
   },
   "source": {
     "repo": "https://github.com/iandevlin-pixel/kicksaw-uat-app.git",

@@ -10,6 +10,7 @@
 public without sharing class UatSlackAlert implements Queueable, Database.AllowsCallouts {
     public static final String NAMED_CREDENTIAL = 'callout:Kicksaw_UAT_Slack';
     private static final Integer MAX_POSTS = 45;
+    private static final Integer SUMMARY_LENGTH = 150;
     @TestVisible private static Boolean enabledOverride;
     @TestVisible private static List<Map<String, String>> sent = new List<Map<String, String>>();
 
@@ -43,7 +44,7 @@ public without sharing class UatSlackAlert implements Queueable, Database.Allows
 
     public void execute(QueueableContext ctx) {
         List<UAT_Feedback__c> items = [
-            SELECT Id, Name, Type__c, Priority__c, Tested_Story__r.Jira_Key__c, SubmittedBy__r.Name, CreatedBy.Name
+            SELECT Id, Name, Type__c, Priority__c, Sprint__c, Description__c, Tested_Story__r.Jira_Key__c, SubmittedBy__r.Name, CreatedBy.Name
             FROM UAT_Feedback__c WHERE Id IN :itemIds ORDER BY Name
         ];
         Integer posted = 0;
@@ -65,6 +66,9 @@ public without sharing class UatSlackAlert implements Queueable, Database.Allows
      * layout lives in the workflow's message step: {bar} on the first line; then the fixed words "New UAT feedback"
      * linked to {link} (the link button, URL = the variable) followed by {name}; then {details} inside a code block.
      * "text" holds the whole message as plain text for a Slack app incoming webhook or a workflow that uses only "text".
+     * Since 0.10.0 each field is also sent on its own (summary, sprint, type, severity, severity_dot, story, submitter),
+     * so the workflow can show bold labels with each value as normal text. The older keys stay for workflows not yet
+     * updated. summary is the tester's Description, cut to its first SUMMARY_LENGTH characters.
      */
     @TestVisible
     private static Map<String, String> message(UAT_Feedback__c item) {
@@ -76,7 +80,35 @@ public without sharing class UatSlackAlert implements Queueable, Database.Allows
             + row('Severity', orNone(item.Priority__c)) + '\n'
             + row('Jira Story', orNone(story)) + '\n'
             + row('Submitted By', orNone(who));
-        return payload(priorityBar(item.Priority__c), clean(item.Name), details, link);
+        Map<String, String> body = payload(priorityBar(item.Priority__c), clean(item.Name), details, link);
+        body.put('summary', summary(item.Description__c));
+        body.put('sprint', String.isBlank(item.Sprint__c) ? 'Not set' : clean(item.Sprint__c));
+        body.put('type', orNone(item.Type__c));
+        body.put('severity', orNone(item.Priority__c));
+        body.put('severity_dot', severityDot(item.Priority__c));
+        body.put('story', orNone(story));
+        body.put('submitter', orNone(who));
+        return body;
+    }
+
+    @TestVisible
+    private static String severityDot(String priority) {
+        switch on (priority == null ? '' : priority.toLowerCase()) {
+            when 'blocker' { return '🔴'; }
+            when 'high' { return '🟠'; }
+            when 'medium' { return '🟡'; }
+            when 'low' { return '🟢'; }
+            when else { return '⚪'; }
+        }
+    }
+
+    @TestVisible
+    private static String summary(String description) {
+        if (String.isBlank(description)) {
+            return 'none';
+        }
+        String one = clean(description.normalizeSpace());
+        return one.length() > SUMMARY_LENGTH ? one.left(SUMMARY_LENGTH - 1).trim() + '…' : one;
     }
 
     private static Map<String, String> payload(String bar, String name, String details, String link) {

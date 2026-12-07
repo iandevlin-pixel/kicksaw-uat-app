@@ -15,7 +15,7 @@ private class UatSlackAlertTest {
 
     private static UAT_Feedback__c item() {
         return new UAT_Feedback__c(Type__c = 'Bug', Priority__c = 'High', Status__c = 'New',
-            Description__c = 'Private tester text that must not be posted', SubmittedBy__c = UserInfo.getUserId());
+            Description__c = 'Tester summary of the problem', Sprint__c = 'Sprint 2', SubmittedBy__c = UserInfo.getUserId());
     }
 
     @IsTest
@@ -38,7 +38,29 @@ private class UatSlackAlertTest {
         System.assertEquals(body.get('bar') + '\nNew UAT feedback ' + body.get('name') + '\n' + details + '\n'
             + body.get('link'), text);
         System.assert(!text.contains('`'), text);
-        System.assert(!JSON.serialize(body).contains('Private tester text'), text);
+        // Since 0.10.0 each field is sent on its own too; the summary is the tester's Description, cut short.
+        System.assertEquals('Tester summary of the problem', body.get('summary'));
+        System.assertEquals('Sprint 2', body.get('sprint'));
+        System.assertEquals('Bug', body.get('type'));
+        System.assertEquals('High', body.get('severity'));
+        System.assertEquals('🟠', body.get('severity_dot'));
+        System.assertEquals('none', body.get('story'));
+        System.assertEquals(UserInfo.getName(), body.get('submitter'));
+        System.assert(!text.contains('Tester summary'), 'the plain text keeps its 0.9.0 form: ' + text);
+    }
+
+    @IsTest
+    static void severityDotAndSummary() {
+        System.assertEquals('🔴', UatSlackAlert.severityDot('Blocker'));
+        System.assertEquals('🟠', UatSlackAlert.severityDot('High'));
+        System.assertEquals('🟡', UatSlackAlert.severityDot('Medium'));
+        System.assertEquals('🟢', UatSlackAlert.severityDot('Low'));
+        System.assertEquals('⚪', UatSlackAlert.severityDot(null));
+        System.assertEquals('none', UatSlackAlert.summary(null));
+        String longText = 'word '.repeat(60);
+        String cut = UatSlackAlert.summary(longText);
+        System.assert(cut.length() <= 150 && cut.endsWith('…'), cut);
+        System.assertEquals('a b', UatSlackAlert.summary('a\n   b'));
     }
 
     @IsTest

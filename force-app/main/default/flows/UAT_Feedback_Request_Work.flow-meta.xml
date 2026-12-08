@@ -54,12 +54,12 @@
                 </rightValue>
             </conditions>
             <connector>
-                <targetReference>Publish_Recheck</targetReference>
+                <targetReference>Update_Item_Back_To_New</targetReference>
             </connector>
-            <label>Tester added info (Needs Info)</label>
+            <label>Tester added info (Needs More Info)</label>
         </rules>
     </decisions>
-    <description>Publishes UAT_Work_Request__e when Needs Jira Ticket is ticked by hand (Create Jira) or when the tester edits an item marked Needs Info (Recheck Needs Info). Never fires for the integration user.</description>
+    <description>Publishes UAT_Work_Request__e when Needs Jira Ticket is ticked by hand (Create Jira) or when the tester edits an item that is waiting on them (Recheck Needs Info): Status Needs More Info, or the older Needs Info determination. An item in Needs More Info also goes back to New with Triage Requested At stamped, so it returns to the review queue. Never fires for the integration user.</description>
     <environments>Default</environments>
     <formulas>
         <name>fxManualJira</name>
@@ -134,6 +134,44 @@
         <storeOutputAutomatically>true</storeOutputAutomatically>
     </recordCreates>
     <recordUpdates>
+        <description>Returns an item the tester has answered to New and asks for triage again. Matches only while Status is Needs More Info, so an item on the older Needs Info determination is left as it is.</description>
+        <name>Update_Item_Back_To_New</name>
+        <label>Update Item Back to New</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <connector>
+            <targetReference>Publish_Recheck</targetReference>
+        </connector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>Id</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>$Record.Id</elementReference>
+            </value>
+        </filters>
+        <filters>
+            <field>Status__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <stringValue>Needs More Info</stringValue>
+            </value>
+        </filters>
+        <inputAssignments>
+            <field>Status__c</field>
+            <value>
+                <stringValue>New</stringValue>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Triage_Requested_At__c</field>
+            <value>
+                <elementReference>$Flow.CurrentDateTime</elementReference>
+            </value>
+        </inputAssignments>
+        <object>UAT_Feedback__c</object>
+    </recordUpdates>
+    <recordUpdates>
         <name>Stamp_Jira_Requested</name>
         <label>Stamp Jira Requested</label>
         <locationX>0</locationX>
@@ -161,7 +199,7 @@
         <connector>
             <targetReference>Which_Request</targetReference>
         </connector>
-        <filterFormula>AND(NOT({!$Permission.UAT_Integration}), OR(AND(ISCHANGED({!$Record.Needs_Jira_Ticket__c}), {!$Record.Needs_Jira_Ticket__c}, ISBLANK({!$Record.Jira_Requested_At__c})), AND(ISPICKVAL({!$Record.Kicksaw_Determination__c}, &quot;Needs Info&quot;), {!$Record.LastModifiedById} = {!$Record.SubmittedBy__c})))</filterFormula>
+        <filterFormula>AND(NOT({!$Permission.UAT_Integration}), OR(AND(ISCHANGED({!$Record.Needs_Jira_Ticket__c}), {!$Record.Needs_Jira_Ticket__c}, ISBLANK({!$Record.Jira_Requested_At__c})), AND(OR(ISPICKVAL({!$Record.Status__c}, &quot;Needs More Info&quot;), ISPICKVAL({!$Record.Kicksaw_Determination__c}, &quot;Needs Info&quot;)), {!$Record.LastModifiedById} = {!$Record.SubmittedBy__c})))</filterFormula>
         <object>UAT_Feedback__c</object>
         <recordTriggerType>Update</recordTriggerType>
         <triggerType>RecordAfterSave</triggerType>

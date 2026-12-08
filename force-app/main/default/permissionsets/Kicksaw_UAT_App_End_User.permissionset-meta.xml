@@ -206,6 +206,11 @@
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
+        <field>UAT_Feedback__c.Kicksaw_Recommendation__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>false</editable>
         <field>UAT_Feedback__c.Last_Triage_Run__c</field>
         <readable>true</readable>
     </fieldPermissions>
@@ -267,6 +272,11 @@
     <fieldPermissions>
         <editable>true</editable>
         <field>UAT_Feedback__c.Retest_Of__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>false</editable>
+        <field>UAT_Feedback__c.Rough_Size__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>

@@ -1,6 +1,6 @@
 # Kicksaw UAT Testing Application
 
-> **Kicksaw UAT App 0.10.0 (UAT App v2), Claude plugin 0.10.0.** Source of truth for installs is the tagged release in
+> **Kicksaw UAT App 0.11.0 (UAT App v2), Claude plugin 0.11.0.** Source of truth for installs is the tagged release in
 > [iandevlin-pixel/kicksaw-uat-app](https://github.com/iandevlin-pixel/kicksaw-uat-app), based on Kicksaw's original
 > repo [Kicksaw-Consulting/internal-uat-application](https://github.com/Kicksaw-Consulting/internal-uat-application)
 > (v1 and its install links live there, unchanged). Install with the `kicksaw-uat` skill (see "Install UAT App v2").
@@ -51,6 +51,8 @@ data migration): fields `Claude_Proposed_Resolution__c`, `Claude_Classification_
 external credential `Claude_UAT_Triage` (principal `Claude_Principal`); external service `ClaudeUATTriage`; flow element
 `Set_Has_Claude_Proposal`. The triage skill works from Claude Code or Codex (`AGENTS.md` / `CLAUDE.md` point to it).
 
+**Version 0.11.0 (Dec 2026):** Two new statuses: Needs More Info (Kicksaw asked the tester a question; the tester's edit returns the item to New) and Waiting on Client Decision (Kicksaw sent its recommendation to the client's decision owner). The path is New, Needs More Info, In Progress, Waiting on Client Decision, Ready for Retest, Resolved. UAT Review's Needs info action now sets the status and leaves Kicksaw Determination free. New picklists Kicksaw Recommendation (Do Now, Later Phase, Not Recommended) and Rough Size (Small, Medium, Large), and a UAT - Waiting on Client list view. Tester notices: sent when Kicksaw moves an item to Needs More Info, Ready for Retest or Resolved for any reason (before: only Not a Bug, Duplicate, Won't Do); the email now includes the Final Resolution text. Retest Result screens no longer open with a thank-you. The skill's status sync leaves the two new statuses alone, and its voice rules ban agreement, praise and thanks openers. Upgrade: items still on the older Needs Info determination keep working and still show on the Needs info tab; after installing, check field access on profiles for the two new fields and choose the Tester Notification Channel (App, Email or Both).
+
 **Version 0.10.0 (Dec 2026):** Slack alert fields: the alert now also sends summary (the tester's Description, first 150 characters), sprint, type, severity, a severity circle (severity_dot) and each field on its own, so a Workflow Builder message can show bold labels with normal-text values; the 0.9.0 keys are still sent, so existing workflows keep working until their layout is updated. Type gains Duplicate. The kicksaw-uat skill writes triage text in the Kicksaw consultant's voice (we/you, plain words, no API names or machine phrases). Upgrade: no setup change; update the Slack workflow's variables and message to use the new fields.
 
 **Version 0.9.0 (Dec 2026):** Statuses: Resolved is now the only closed status and the last step of the path (New, In Progress, Ready for Retest, Resolved). Not a Bug, Duplicate and Won't Do are switched off as statuses; why an item closed is in Kicksaw Determination, which gains Duplicate and Won't Do. UAT Review's Resolve without Jira sets Status Resolved and the decision as the determination. Testers are notified as before: at Ready for Retest and when an item is resolved as Not a Bug, Duplicate or Won't Do. The Closed and Blockers list views and the open-item reports now use Resolved alone. Upgrade: move any items with Status Not a Bug, Duplicate or Won't Do to Resolved first (no notice under the old flow), then set their determination.
@@ -89,7 +91,7 @@ release exists, never on routine runs.
 your org's alias. The tag is `latest.tag` in `plugins/kicksaw-uat/skills/kicksaw-uat/install-versions.json`; `my-uat-sandbox` stands for
 your alias. Both commands can be pasted as they are once the alias is changed:
 ```bash
-git clone --depth 1 --branch v0.10.0 https://github.com/iandevlin-pixel/kicksaw-uat-app.git && cd kicksaw-uat-app
+git clone --depth 1 --branch v0.11.0 https://github.com/iandevlin-pixel/kicksaw-uat-app.git && cd kicksaw-uat-app
 ```
 ```bash
 bash scripts/install.sh my-uat-sandbox
@@ -110,7 +112,7 @@ First install only (the org has no Kicksaw UAT Setting records yet):
 ```bash
 sf project deploy start -o my-uat-sandbox --manifest manifest/first-install.xml
 ```
-Then set `Installed_Version__c` on Kicksaw UAT Setting `Default` to the version and tag, for example `0.10.0 (v0.10.0)`.
+Then set `Installed_Version__c` on Kicksaw UAT Setting `Default` to the version and tag, for example `0.11.0 (v0.11.0)`.
 
 - `manifest/uat-app.xml` leaves out profiles and the settings records, so a redeploy never overwrites a project's
   settings or the client's profiles. Access comes from the app's permission sets.

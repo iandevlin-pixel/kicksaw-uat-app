@@ -94,6 +94,7 @@
         <members>UAT_Feedback__c.Jira_Status__c</members>
         <members>UAT_Feedback__c.Jira_Sync_Status__c</members>
         <members>UAT_Feedback__c.Kicksaw_Determination__c</members>
+        <members>UAT_Feedback__c.Kicksaw_Recommendation__c</members>
         <members>UAT_Feedback__c.Last_Triage_Run__c</members>
         <members>UAT_Feedback__c.Needed_for_Go_Live__c</members>
         <members>UAT_Feedback__c.Needs_Jira_Ticket__c</members>
@@ -107,6 +108,7 @@
         <members>UAT_Feedback__c.Retest_Failed_At__c</members>
         <members>UAT_Feedback__c.Retest_Notes__c</members>
         <members>UAT_Feedback__c.Retest_Of__c</members>
+        <members>UAT_Feedback__c.Rough_Size__c</members>
         <members>UAT_Feedback__c.Sprint__c</members>
         <members>UAT_Feedback__c.Status__c</members>
         <members>UAT_Feedback__c.Steps__c</members>
@@ -248,6 +250,7 @@
         <members>UAT_Feedback__c.UAT_Ready_for_Retest</members>
         <members>UAT_Feedback__c.UAT_Waiting_for_Claude</members>
         <members>UAT_Feedback__c.UAT_Waiting_for_Jira</members>
+        <members>UAT_Feedback__c.UAT_Waiting_on_Client</members>
         <members>UAT_Feedback__c.Unsorted_UAT_Items</members>
         <members>UAT_Story__c.All</members>
         <name>ListView</name>

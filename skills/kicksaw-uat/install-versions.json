@@ -2,9 +2,9 @@
   "_comment": "Where the kicksaw-uat skill installs the Kicksaw UAT App from. Standard path: deploy the source of a tagged GitHub release. Update 'latest' when a new release is tagged. The package section is optional and unused until a package version exists.",
   "app": "Kicksaw UAT App",
   "latest": {
-    "version": "0.10.0",
-    "tag": "v0.10.0",
-    "notes": "Slack alert fields: the alert now also sends summary (the tester's Description, first 150 characters), sprint, type, severity, a severity circle (severity_dot) and each field on its own, so a Workflow Builder message can show bold labels with normal-text values; the 0.9.0 keys are still sent, so existing workflows keep working until their layout is updated. Type gains Duplicate. The kicksaw-uat skill writes triage text in the Kicksaw consultant's voice (we/you, plain words, no API names or machine phrases). Upgrade: no setup change; update the Slack workflow's variables and message to use the new fields."
+    "version": "0.11.0",
+    "tag": "v0.11.0",
+    "notes": "Two new statuses: Needs More Info (Kicksaw asked the tester a question; the tester's edit returns the item to New) and Waiting on Client Decision (Kicksaw sent its recommendation to the client's decision owner). The path is New, Needs More Info, In Progress, Waiting on Client Decision, Ready for Retest, Resolved. UAT Review's Needs info action now sets the status and leaves Kicksaw Determination free. New picklists Kicksaw Recommendation (Do Now, Later Phase, Not Recommended) and Rough Size (Small, Medium, Large), and a UAT - Waiting on Client list view. Tester notices: sent when Kicksaw moves an item to Needs More Info, Ready for Retest or Resolved for any reason (before: only Not a Bug, Duplicate, Won't Do); the email now includes the Final Resolution text. Retest Result screens no longer open with a thank-you. The skill's status sync leaves the two new statuses alone, and its voice rules ban agreement, praise and thanks openers. Upgrade: items still on the older Needs Info determination keep working and still show on the Needs info tab; after installing, check field access on profiles for the two new fields and choose the Tester Notification Channel (App, Email or Both)."
   },
   "source": {
     "repo": "https://github.com/iandevlin-pixel/kicksaw-uat-app.git",

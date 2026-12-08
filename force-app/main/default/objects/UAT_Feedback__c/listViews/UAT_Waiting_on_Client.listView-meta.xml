@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>UAT_Waiting_on_Client</fullName>
+    <columns>NAME</columns>
+    <columns>Type__c</columns>
+    <columns>Priority__c</columns>
+    <columns>Kicksaw_Recommendation__c</columns>
+    <columns>Rough_Size__c</columns>
+    <columns>Sprint__c</columns>
+    <columns>Tested_Story_Jira__c</columns>
+    <columns>Kicksaw_Determination__c</columns>
+    <columns>CREATED_DATE</columns>
+    <filterScope>Everything</filterScope>
+    <filters>
+        <field>Status__c</field>
+        <operation>equals</operation>
+        <value>Waiting on Client Decision</value>
+    </filters>
+    <label>UAT - Waiting on Client</label>
+</ListView>

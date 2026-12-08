@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Kicksaw_Recommendation__c</fullName>
+    <description>What Kicksaw recommends the client does with an enhancement request: build it now, hold it for a later phase, or not build it. A Kicksaw reviewer sets it before the item moves to Waiting on Client Decision; the reason goes in Proposed Resolution. Used by the UAT - Waiting on Client list view to build the set of items sent to the client&apos;s decision owner.</description>
+    <inlineHelpText>Kicksaw&apos;s recommendation for this request. The reason is in Proposed Resolution.</inlineHelpText>
+    <label>Kicksaw Recommendation</label>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Do Now</fullName>
+                <default>false</default>
+                <label>Do Now</label>
+            </value>
+            <value>
+                <fullName>Later Phase</fullName>
+                <default>false</default>
+                <label>Later Phase</label>
+            </value>
+            <value>
+                <fullName>Not Recommended</fullName>
+                <default>false</default>
+                <label>Not Recommended</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

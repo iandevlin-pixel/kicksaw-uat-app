@@ -11,14 +11,9 @@
     <columns>CREATED_DATE</columns>
     <filterScope>Everything</filterScope>
     <filters>
-        <field>Kicksaw_Determination__c</field>
-        <operation>equals</operation>
-        <value>Needs Info</value>
-    </filters>
-    <filters>
         <field>Status__c</field>
         <operation>equals</operation>
-        <value>New</value>
+        <value>Needs More Info</value>
     </filters>
     <label>UAT - Needs Info</label>
 </ListView>

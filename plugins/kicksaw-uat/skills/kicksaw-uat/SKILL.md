@@ -238,7 +238,7 @@ run, or a scheduled routine, does the same without asking.
    - `Acceptance_Criteria_Source__c`: where this project's stories keep their acceptance criteria, as found in
      step 2.1: the Jira field's name (e.g. `Acceptance Criteria`), `Description`, or both
      (`Acceptance Criteria, else Description`).
-   - `New_Test_Run_Notification_Settings__c` (labelled **Tester Notification Channel**): how testers hear about Needs Info, Ready for Retest and closed items:
+   - `New_Test_Run_Notification_Settings__c` (labelled **Tester Notification Channel**): how testers hear about Needs More Info, Ready for Retest and closed items:
      `App` (bell notification, the default to use), `Email` or `Both`. Always set it: left out of the settings file,
      the field's default is `Email`, and then testers get no bell. Email needs the sandbox's deliverability set to
      All email.
@@ -439,14 +439,22 @@ For every item (Bug, Enhancement or Training):
        "Configuration not checked", "as built per AC #4". Say the same thing the way a consultant would.
      - Never name the AI tool or model, and don't call the author "triage" in the text. The `Claude_*` API
        names are legacy; the labels are neutral.
+     - No agreement, praise or thanks openers ("You're right", "Good catch", "Great question", "Good idea",
+       "Thanks for flagging this"), no apologies, no "I". Start with the fact: what we found, what we did, and
+       what you should do next.
      - Final Resolution (tester-facing) opens with a dated lead, such as "Resolved on December 4." or "Update,
        December 7.", says what changed or how to do it, and ends with a "Please check:" step when there's
        something to retest.
    - `Last_Triage_Run__c` = now
 
 ### 2.2b Recheck Needs Info items the tester answered
-Items a reviewer sent back stay `Status__c = 'New'` with `Kicksaw_Determination__c = 'Needs Info'` (the reviewer's
-question is in `Resolution__c`). When the tester edits the item, look at it again:
+From app 0.11.0 an item a reviewer sent back has `Status__c = 'Needs More Info'` (the reviewer's question is in
+`Resolution__c`). When the tester edits it, a flow sets it back to `New` and stamps `Triage_Requested_At__c`, so 2.2
+picks it up: triage it again with the new detail and start `Claude_Proposed_Resolution__c` with "Tester replied
+<date>." It is then back on the UAT Review **To review** tab. Never move an item out of Needs More Info yourself.
+
+Items sent back before 0.11.0 (or in an org on an older version) stay `Status__c = 'New'` with
+`Kicksaw_Determination__c = 'Needs Info'`. When the tester edits one of those, look at it again:
 ```sql
 SELECT Id, Name, Description__c, Steps__c, ExpectedBehavior__c, Actual_Behavior__c, Resolution__c, Tested_Story__c,
        Tested_Story__r.Acceptance_Criteria__c, Last_Triage_Run__c, LastModifiedDate, LastModifiedById, SubmittedBy__c, CreatedById
@@ -472,9 +480,22 @@ determination *without* requesting Jira, so an item can have `Kicksaw_Determinat
 **Statuses (app 0.9.0 and later):** `Status__c` runs New → In Progress → Ready for Retest → Resolved, and Resolved is the
 only closed status. Why an item closed is in `Kicksaw_Determination__c`: Training, Not a Bug, Duplicate (with
 `Duplicate_Of__c`) or Won't Do; a fixed Bug or Enhancement keeps its determination. Resolve without Jira sets Status to
-Resolved and the decision as the determination. The tester is notified at Ready for Retest and when an item is
-Resolved as Not a Bug, Duplicate or Won't Do. Orgs upgraded from older versions may still have items with Status Not
+Resolved and the decision as the determination. Orgs upgraded from older versions may still have items with Status Not
 a Bug, Duplicate or Won't Do (switched off): set them to Resolved, then set the matching determination.
+
+**Statuses (app 0.11.0 and later):** the path is New → Needs More Info → In Progress → Waiting on Client Decision →
+Ready for Retest → Resolved. Two of these are set by Kicksaw only, never by Jira or by you:
+- **Needs More Info:** a reviewer asked the tester a question (UAT Review > Needs info). The tester's edit returns
+  the item to New (2.2b).
+- **Waiting on Client Decision:** Kicksaw sent its recommendation on an enhancement (or a question on any item) to
+  the client's decision owner. A reviewer sets `Kicksaw_Recommendation__c` (Do Now, Later Phase, Not Recommended) and
+  `Rough_Size__c` (Small, Medium, Large), keeps the reason in `Claude_Proposed_Resolution__c`, and moves the item on
+  by hand when the answer comes back: Do Now → Create Jira ticket; Later Phase → a story in the Future Phase sprint,
+  then Resolved; Not Recommended and agreed → Resolved as Won't Do. The **UAT - Waiting on Client** list view is the
+  set to send to the decision owner.
+The tester is notified when Kicksaw moves an item to Needs More Info, Ready for Retest or Resolved (any
+determination). A tester who closes their own item with Retest Result (it works now) gets no notice. The email includes the Final
+Resolution text, so write it to be read on its own.
 
 Pick up `Needs_Jira_Ticket__c = true AND JIRA_Ticket_URL__c = null AND Kicksaw_Determination__c IN ('Bug','Enhancement')`.
 Only bugs and enhancements go to Jira; everything else is resolved in Salesforce with a Final Resolution.
@@ -510,6 +531,9 @@ For items with a Jira ticket that aren't closed: store the Jira status in `Jira_
 fallback in 0b, and list the item and the status in the report under "Jira status not in the Status Mapping", with
 the line to add; never skip it silently), and copy the ticket's latest comment into `Jira_Latest_Comment__c` as
 "<author>, <date>: <text>" (plain text). Moving to Ready for Retest notifies the tester (flow).
+**Never change `Status__c` on an item in Needs More Info or Waiting on Client Decision** (app 0.11.0 and later): it
+is waiting on a person, not on Jira. Still store `Jira_Status__c` and the latest comment, and list the item in the
+report under "Waiting on the tester or the client" with its Jira status, so a reviewer can move it.
 **After a failed retest** (`Retest_Failed_At__c` is filled): only move the item to Ready for Retest again when the
 ticket reached its done status *after* `Retest_Failed_At__c` (compare Jira's status-category change date). A ticket
 that is still Done from before the failed retest keeps the item In Progress. Never touch an item whose
@@ -519,7 +543,7 @@ Resolution line. Reviewers can use the same action for a tester.
 
 ## 3. Report
 End every run with a short summary: app version (current / upgrade available), utility bar check (apps OK / re-added / still missing), stories synced, items triaged by proposed classification, Needs Info items the tester replied to, items waiting for a
-Kicksaw decision, Jira tickets created (keys) and failures, items ready for retest, retests that failed and their Jira tickets reopened, Jira statuses not in the Status Mapping, and open Blocker/High items
+Kicksaw decision, items in Needs More Info and in Waiting on Client Decision, Jira tickets created (keys) and failures, items ready for retest, retests that failed and their Jira tickets reopened, Jira statuses not in the Status Mapping, and open Blocker/High items
 (go-live risk). Point to the **UAT Feedback Dashboard** for the live view. At the end of UAT, list anything still open;
 the contract's acceptance window covers unraised issues.
 

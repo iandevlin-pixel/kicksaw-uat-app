@@ -3,7 +3,7 @@
  * UAT Feedback one item at a time and decide, for each, whether it becomes a Jira ticket
  * (Bug / Enhancement) or is resolved in Salesforce (Training, Not a Bug, Duplicate, Won't Do: Status Resolved, the
  * decision kept in Kicksaw Determination),
- * or goes back to the tester (Needs Info). There is deliberately no "mark all" action.
+ * or goes back to the tester (Status Needs More Info). There is deliberately no "mark all" action.
  */
 public with sharing class UatReviewController {
 
@@ -49,7 +49,8 @@ public with sharing class UatReviewController {
     /**
      * @param view 'review' = new items with no Kicksaw decision acted on yet (default; includes items whose
      *             determination was saved with Next but not yet sent to Jira / resolved);
-     *             'needsInfo' = items sent back to the tester as Needs Info.
+     *             'needsInfo' = items sent back to the tester (Status Needs More Info; items still on the older
+     *             Needs Info determination with Status New are shown too).
      */
     @AuraEnabled
     public static List<Item> getQueue(String view) {
@@ -60,7 +61,7 @@ public with sharing class UatReviewController {
                       ObjectName__c, RecordURL__c, Claude_Proposed_Resolution__c, Claude_Classification_Reasoning__c,
                       Claude_Repro_Steps__c, Last_Triage_Run__c, Kicksaw_Determination__c, Resolution__c
                FROM UAT_Feedback__c
-               WHERE Status__c = 'New' AND Kicksaw_Determination__c = 'Needs Info'
+               WHERE Status__c = 'Needs More Info' OR (Status__c = 'New' AND Kicksaw_Determination__c = 'Needs Info')
                WITH USER_MODE ORDER BY CreatedDate LIMIT 200]
             : [SELECT Id, Name, Type__c, Priority__c, Status__c, Description__c, Steps__c, ExpectedBehavior__c,
                       Actual_Behavior__c, Tested_Story__c, Story_Suggested_by_Claude__c, Tested_Story__r.Name, Tested_Story_Jira__c, SubmittedBy__r.Name, CreatedDate,
@@ -126,7 +127,7 @@ public with sharing class UatReviewController {
      * @param action      'jira' (Bug / Enhancement: requests a Jira ticket),
      *                    'resolve' (Training, Not a Bug, Duplicate, Won't Do: Status Resolved, the decision in
      *                    Kicksaw Determination),
-     *                    'needsInfo' (sends it back to the tester)
+     *                    'needsInfo' (sends it back to the tester: Status Needs More Info, the question in Final Resolution)
      * @param decision    Bug, Enhancement, Training, Not a Bug, Duplicate or Won't Do
      * @param proposal    the (edited) proposed resolution; it goes into the Jira ticket
      * @param resolution  Final Resolution for 'resolve', or the question for the tester for 'needsInfo'
@@ -169,8 +170,9 @@ public with sharing class UatReviewController {
             if (String.isBlank(resolution)) {
                 throw new AuraHandledException('Say what the tester needs to add.');
             }
-            item.Kicksaw_Determination__c = 'Needs Info';
-            item.Resolution__c = 'Needs info: ' + resolution;
+            // The status carries "waiting on the tester" (0.11.0), so the determination stays free for the real decision.
+            item.Status__c = 'Needs More Info';
+            item.Resolution__c = resolution;
         } else {
             throw new AuraHandledException('Unknown action: ' + action);
         }

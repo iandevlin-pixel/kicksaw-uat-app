@@ -15,9 +15,19 @@
                 <label>New</label>
             </value>
             <value>
+                <fullName>Needs More Info</fullName>
+                <default>false</default>
+                <label>Needs More Info</label>
+            </value>
+            <value>
                 <fullName>In Progress</fullName>
                 <default>false</default>
                 <label>In Progress</label>
+            </value>
+            <value>
+                <fullName>Waiting on Client Decision</fullName>
+                <default>false</default>
+                <label>Waiting on Client Decision</label>
             </value>
             <value>
                 <fullName>Ready for Retest</fullName>

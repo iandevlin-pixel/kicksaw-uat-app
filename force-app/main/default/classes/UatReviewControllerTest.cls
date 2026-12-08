@@ -101,6 +101,9 @@ private class UatReviewControllerTest {
             // Needs info
             UatReviewController.decide(queue[3].id, 'needsInfo', null, null, 'Which inquiry was it?', null, null, null);
             System.assertEquals(1, UatReviewController.getQueue('needsInfo').size());
+            UAT_Feedback__c asked = [SELECT Status__c, Kicksaw_Determination__c, Resolution__c FROM UAT_Feedback__c WHERE Id = :queue[3].id];
+            System.assertEquals('Needs More Info', asked.Status__c);
+            System.assertEquals(null, asked.Kicksaw_Determination__c, 'The determination stays free for the real decision');
             System.assertEquals(0, UatReviewController.getQueue('review').size(), 'Every item decided');
         }
     }

@@ -213,6 +213,26 @@
                     <name>uiBehavior</name>
                     <value>none</value>
                 </fieldInstanceProperties>
+                <fieldItem>Record.Kicksaw_Recommendation__c</fieldItem>
+                <identifier>RecordKicksaw_Recommendation_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
+                <fieldItem>Record.Rough_Size__c</fieldItem>
+                <identifier>RecordRough_Size_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
                 <fieldItem>Record.Claude_Classification_Reasoning__c</fieldItem>
                 <identifier>RecordClaude_Classification_Reasoning_cField</identifier>
             </fieldInstance>
@@ -300,7 +320,7 @@
                 <visibilityRule>
                     <booleanFilter>1 OR 2</booleanFilter>
                     <criteria>
-                        <leftValue>{!Record.Status__c}</leftValue>
+                        <leftValue>{!Record.Kicksaw_Determination__c}</leftValue>
                         <operator>EQUAL</operator>
                         <rightValue>Duplicate</rightValue>
                     </criteria>

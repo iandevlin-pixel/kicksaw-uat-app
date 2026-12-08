@@ -290,7 +290,7 @@ IF(NOT(OR({!$Permission.UAT_Kicksaw_Reviewer}, CASESAFEID({!Get_Item.SubmittedBy
         <allowPause>false</allowPause>
         <fields>
             <name>dspPassed</name>
-            <fieldText>&lt;p&gt;Thank you. {!Get_Item.Name} is closed as Resolved.&lt;/p&gt;</fieldText>
+            <fieldText>&lt;p&gt;{!Get_Item.Name} is closed as Resolved.&lt;/p&gt;</fieldText>
             <fieldType>DisplayText</fieldType>
         </fields>
         <showFooter>true</showFooter>
@@ -306,7 +306,7 @@ IF(NOT(OR({!$Permission.UAT_Kicksaw_Reviewer}, CASESAFEID({!Get_Item.SubmittedBy
         <allowPause>false</allowPause>
         <fields>
             <name>dspFailed</name>
-            <fieldText>&lt;p&gt;Thank you. {!Get_Item.Name} is reopened and back with the Kicksaw team. You will be notified when it is ready to retest again.&lt;/p&gt;</fieldText>
+            <fieldText>&lt;p&gt;{!Get_Item.Name} is reopened and back with the Kicksaw team. We&apos;ll notify you when it&apos;s ready to retest.&lt;/p&gt;</fieldText>
             <fieldType>DisplayText</fieldType>
         </fields>
         <showFooter>true</showFooter>

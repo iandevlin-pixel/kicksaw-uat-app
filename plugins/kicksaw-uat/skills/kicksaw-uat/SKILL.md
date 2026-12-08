@@ -471,11 +471,13 @@ In the report, list these items as "Needs Info: tester replied", so reviewers kn
 instant run does for the `Recheck Needs Info` work request.
 
 ### 2.3 Push to Jira
-Kicksaw reviewers decide each item on the **UAT Review** tab (Create Jira ticket / Resolve without Jira / Needs info);
-that sets the fields below. Point reviewers there after a triage run. On the card they can also set the tested story,
-severity and proposed resolution. **Next** (→) saves those edits and a Bug / Enhancement / Training / Not a Bug
-determination *without* requesting Jira, so an item can have `Kicksaw_Determination__c` set and
-`Needs_Jira_Ticket__c = false`: it is still waiting for a decision; don't push it.
+Kicksaw reviewers decide each item on the **UAT Review** tab, in its **Decide This Item** panel (app 0.12.0 and later):
+Send to Jira (Bug, Enhancement), Close Without Jira (Training, Not a Bug, Duplicate, Won't Do), Ask the Tester (Needs More
+Info) or Ask the Client (Waiting on Client Decision, with Kicksaw Recommendation and Rough Size). That sets the fields
+below. Point reviewers there after a triage run. On the card they can also set the tested story, severity and proposed
+resolution; the one Save button saves all of it with the decision. There are no drafts from 0.12.0. Items saved with
+the old **Next** button (0.11.0 and before) can have `Kicksaw_Determination__c` set and `Needs_Jira_Ticket__c = false`:
+they are still waiting for a decision; don't push them.
 
 **Statuses (app 0.9.0 and later):** `Status__c` runs New → In Progress → Ready for Retest → Resolved, and Resolved is the
 only closed status. Why an item closed is in `Kicksaw_Determination__c`: Training, Not a Bug, Duplicate (with

@@ -18,6 +18,8 @@ public with sharing class UatReviewController {
     // reviewer creates the Jira ticket, resolves it or sends it back.
     private static final Set<String> DRAFT_DETERMINATIONS = new Set<String>{ 'Bug', 'Enhancement', 'Not a Bug', 'Training' };
     private static final Set<String> SEVERITIES = new Set<String>{ 'Blocker', 'High', 'Medium', 'Low' };
+    private static final Set<String> RECOMMENDATIONS = new Set<String>{ 'Do Now', 'Later Phase', 'Not Recommended' };
+    private static final Set<String> SIZES = new Set<String>{ 'Small', 'Medium', 'Large' };
 
     public class Item {
         @AuraEnabled public Id id;
@@ -44,6 +46,24 @@ public with sharing class UatReviewController {
         @AuraEnabled public String determination;
         @AuraEnabled public String resolution;
         @AuraEnabled public Integer fileCount;
+        @AuraEnabled public String recommendation;
+        @AuraEnabled public String roughSize;
+    }
+
+    /**
+     * How many items each UAT Review tab holds, for the tab labels: 'review' and 'needsInfo'.
+     */
+    @AuraEnabled
+    public static Map<String, Integer> getCounts() {
+        return new Map<String, Integer>{
+            'review' => [SELECT COUNT() FROM UAT_Feedback__c
+                         WHERE Status__c = 'New' AND Needs_Jira_Ticket__c = false
+                           AND (Kicksaw_Determination__c = null OR Kicksaw_Determination__c IN :DRAFT_DETERMINATIONS)
+                         WITH USER_MODE],
+            'needsInfo' => [SELECT COUNT() FROM UAT_Feedback__c
+                            WHERE Status__c = 'Needs More Info' OR (Status__c = 'New' AND Kicksaw_Determination__c = 'Needs Info')
+                            WITH USER_MODE]
+        };
     }
 
     /**
@@ -59,14 +79,16 @@ public with sharing class UatReviewController {
             ? [SELECT Id, Name, Type__c, Priority__c, Status__c, Description__c, Steps__c, ExpectedBehavior__c,
                       Actual_Behavior__c, Tested_Story__c, Story_Suggested_by_Claude__c, Tested_Story__r.Name, Tested_Story_Jira__c, SubmittedBy__r.Name, CreatedDate,
                       ObjectName__c, RecordURL__c, Claude_Proposed_Resolution__c, Claude_Classification_Reasoning__c,
-                      Claude_Repro_Steps__c, Last_Triage_Run__c, Kicksaw_Determination__c, Resolution__c
+                      Claude_Repro_Steps__c, Last_Triage_Run__c, Kicksaw_Determination__c, Resolution__c,
+                      Kicksaw_Recommendation__c, Rough_Size__c
                FROM UAT_Feedback__c
                WHERE Status__c = 'Needs More Info' OR (Status__c = 'New' AND Kicksaw_Determination__c = 'Needs Info')
                WITH USER_MODE ORDER BY CreatedDate LIMIT 200]
             : [SELECT Id, Name, Type__c, Priority__c, Status__c, Description__c, Steps__c, ExpectedBehavior__c,
                       Actual_Behavior__c, Tested_Story__c, Story_Suggested_by_Claude__c, Tested_Story__r.Name, Tested_Story_Jira__c, SubmittedBy__r.Name, CreatedDate,
                       ObjectName__c, RecordURL__c, Claude_Proposed_Resolution__c, Claude_Classification_Reasoning__c,
-                      Claude_Repro_Steps__c, Last_Triage_Run__c, Kicksaw_Determination__c, Resolution__c
+                      Claude_Repro_Steps__c, Last_Triage_Run__c, Kicksaw_Determination__c, Resolution__c,
+                      Kicksaw_Recommendation__c, Rough_Size__c
                FROM UAT_Feedback__c
                WHERE Status__c = 'New' AND Needs_Jira_Ticket__c = false
                  AND (Kicksaw_Determination__c = null OR Kicksaw_Determination__c IN :DRAFT_DETERMINATIONS)
@@ -106,6 +128,8 @@ public with sharing class UatReviewController {
             i.determination = r.Kicksaw_Determination__c;
             i.resolution = r.Resolution__c;
             i.fileCount = files.containsKey(r.Id) ? files.get(r.Id) : 0;
+            i.recommendation = r.Kicksaw_Recommendation__c;
+            i.roughSize = r.Rough_Size__c;
             items.add(i);
         }
         items.sort(new BySeverity());
@@ -176,6 +200,33 @@ public with sharing class UatReviewController {
         } else {
             throw new AuraHandledException('Unknown action: ' + action);
         }
+        save(item);
+    }
+
+    /**
+     * Ask the Client on UAT Review (app 0.12.0): Kicksaw sends its recommendation to the client's decision owner.
+     * Saves the recommendation, the rough size and the reason (Proposed Resolution), sets Status to Waiting on Client
+     * Decision and keeps the determination (Enhancement unless the reviewer picked another). The tester is not
+     * notified. The item leaves the To review queue and is listed on UAT - Waiting on Client.
+     */
+    @AuraEnabled
+    public static void askClient(Id itemId, String decision, String proposal, String recommendation, String roughSize, Id storyId, String severity) {
+        requireReviewer();
+        if (!RECOMMENDATIONS.contains(recommendation)) {
+            throw new AuraHandledException('Pick Kicksaw\'s recommendation: Do Now, Later Phase or Not Recommended.');
+        }
+        if (!SIZES.contains(roughSize)) {
+            throw new AuraHandledException('Pick a rough size: Small, Medium or Large.');
+        }
+        if (String.isBlank(proposal)) {
+            throw new AuraHandledException('Write the reason for the recommendation in Proposed Resolution.');
+        }
+        UAT_Feedback__c current = [SELECT Tested_Story__c FROM UAT_Feedback__c WHERE Id = :itemId WITH USER_MODE];
+        UAT_Feedback__c item = cardEdits(current, itemId, proposal, storyId, severity);
+        item.Kicksaw_Determination__c = String.isBlank(decision) ? 'Enhancement' : decision;
+        item.Kicksaw_Recommendation__c = recommendation;
+        item.Rough_Size__c = roughSize;
+        item.Status__c = 'Waiting on Client Decision';
         save(item);
     }
 

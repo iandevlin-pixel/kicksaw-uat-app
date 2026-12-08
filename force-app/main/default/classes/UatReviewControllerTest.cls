@@ -109,6 +109,36 @@ private class UatReviewControllerTest {
     }
 
     @IsTest
+    static void askClientWaitsOnTheDecisionOwner() {
+        User usr = reviewer();
+        System.runAs(usr) {
+            UAT_Feedback__c row = item('Low');
+            insert row;
+            System.assertEquals(1, UatReviewController.getCounts().get('review'));
+            UatReviewController.askClient(row.Id, null, 'Small change that saves each specialist a step.', 'Do Now', 'Small', null, 'Medium');
+            UAT_Feedback__c saved = [SELECT Status__c, Kicksaw_Determination__c, Kicksaw_Recommendation__c, Rough_Size__c, Priority__c FROM UAT_Feedback__c WHERE Id = :row.Id];
+            System.assertEquals('Waiting on Client Decision', saved.Status__c);
+            System.assertEquals('Enhancement', saved.Kicksaw_Determination__c);
+            System.assertEquals('Do Now', saved.Kicksaw_Recommendation__c);
+            System.assertEquals('Small', saved.Rough_Size__c);
+            System.assertEquals('Medium', saved.Priority__c);
+            System.assertEquals(0, UatReviewController.getCounts().get('review'));
+            for (List<String> bad : new List<List<String>>{
+                    new List<String>{ 'Maybe', 'Small', 'why' },
+                    new List<String>{ 'Do Now', 'Huge', 'why' },
+                    new List<String>{ 'Do Now', 'Small', '' } }) {
+                Boolean failed = false;
+                try {
+                    UatReviewController.askClient(row.Id, null, bad[2], bad[0], bad[1], null, null);
+                } catch (AuraHandledException e) {
+                    failed = true;
+                }
+                System.assert(failed, 'Should reject ' + bad);
+            }
+        }
+    }
+
+    @IsTest
     static void invalidDecisionsAreRejected() {
         User usr = reviewer();
         System.runAs(usr) {

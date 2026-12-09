@@ -70,11 +70,33 @@ describe('c-uat-review', () => {
         cb.dispatchEvent(new CustomEvent('change'));
         await flush();
         expect($(el, '.ur-primary').disabled).toBe(false);
-        const sel = $(el, '#ur-type');
+        const sel = $(el, 'select[id^="ur-type"]');
         sel.value = 'Training';
         sel.dispatchEvent(new CustomEvent('change'));
         await flush();
         expect($(el, '.ur-primary').disabled).toBe(true);
+    });
+
+    it('only buttons move between items: the mouse wheel and keys never change or save the item', async () => {
+        const el = await mount();
+        el.shadowRoot.querySelectorAll('.ur-qbox')[1].click();
+        await flush();
+        expect(name(el)).toBe('UAT-2');
+        const spots = ['.ur-head', '.ur-queue', '.ur-panel-head', '.ur-panel'].map((s) => $(el, s)).filter(Boolean);
+        expect(spots.length).toBeGreaterThan(2);
+        for (const spot of spots) {
+            for (const deltaY of [-120, 120]) {
+                const wheel = new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true, composed: true });
+                spot.dispatchEvent(wheel);
+                expect(wheel.defaultPrevented).toBe(false); // the page still scrolls
+            }
+            for (const key of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'j', 'k', 'n', 'p', 's', 'Enter', 'Escape']) {
+                spot.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, composed: true }));
+            }
+            await flush();
+        }
+        expect(name(el)).toBe('UAT-2');
+        expect(saveDecision).not.toHaveBeenCalled();
     });
 
     it('Skip for Now and Previous Item move without saving', async () => {

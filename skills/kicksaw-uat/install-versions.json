@@ -2,9 +2,9 @@
   "_comment": "Where the kicksaw-uat skill installs the Kicksaw UAT App from. Standard path: deploy the source of a tagged GitHub release. Update 'latest' when a new release is tagged. The package section is optional and unused until a package version exists.",
   "app": "Kicksaw UAT App",
   "latest": {
-    "version": "0.13.1",
-    "tag": "v0.13.1",
-    "notes": "Testers close their own retests. The Ready for Retest email asks the tester to retest in the org, then click Edit and set Status: Resolved if it works, or New if it is still wrong, with a short note in Actual Behavior. Status is now the first field in the Tester section. A tester (new UAT Tester custom permission, in the End User permission set) can change Status only from Ready for Retest to Resolved or New (validation rule Block_Tester_Status_Change). When a tester resolves, the Final Resolution is filled in for them; when a tester says it's still wrong on an item with a Jira ticket, the item moves to In Progress and the ticket is reopened on the next run. Testers get no email for a change they made themselves. Upgrade: no setup change."
+    "version": "0.13.2",
+    "tag": "v0.13.2",
+    "notes": "UAT Review: the mouse wheel over the banner, queue or item header no longer moves to another item, and there are no keyboard shortcuts. Only the on-screen buttons (Previous Item, Skip for Now, Save, the queue boxes and the choices in the three steps) move between items or save; scrolling scrolls and keys type. Buttons still work from the keyboard (Tab, then Space or Enter). Includes 0.13.1 (testers close their own retests). Upgrade: no setup change."
   },
   "source": {
     "repo": "https://github.com/iandevlin-pixel/kicksaw-uat-app.git",

@@ -1,6 +1,6 @@
 # Kicksaw UAT Testing Application
 
-> **Kicksaw UAT App 0.13.1 (UAT App v2), Claude plugin 0.13.1.** Source of truth for installs is the tagged release in
+> **Kicksaw UAT App 0.13.2 (UAT App v2), Claude plugin 0.13.2.** Source of truth for installs is the tagged release in
 > [iandevlin-pixel/kicksaw-uat-app](https://github.com/iandevlin-pixel/kicksaw-uat-app), based on Kicksaw's original
 > repo [Kicksaw-Consulting/internal-uat-application](https://github.com/Kicksaw-Consulting/internal-uat-application)
 > (v1 and its install links live there, unchanged). Install with the `kicksaw-uat` skill (see "Install UAT App v2").
@@ -34,8 +34,7 @@ Test cases and test runs (v1) are still included and unchanged.
 * **UAT Review** (tab, `uatReview` LWC + `UatReviewController`): Kicksaw reviewers go through feedback one item at a time ("3 of 15"), see the tester's report and the triage proposal, and decide: Create Jira ticket (Bug / Enhancement), Resolve without Jira (Training, Not a Bug, Duplicate, Won't Do, with a Final Resolution), or Needs info (back to the tester). No "mark all": every item gets its own decision. Needs the UAT_Kicksaw_Reviewer custom permission (Kicksaw_UAT_App).
   * Everything a Jira ticket needs is on the card: determination, tested story, severity and the proposed resolution (a text box that grows with its text). The record page's Create Jira Ticket action still works but isn't needed for review.
   * The card fills the window; on small screens it falls back to normal page scrolling.
-  * Moving: **Back** (←), **Skip** (S, no save), **Next** (→, saves the card's story / severity / proposal / determination and moves on; the item stays in To review until it's acted on). **J** creates the Jira ticket, **Enter** saves the decision. Keys work when the cursor isn't in a text box.
-  * Mouse wheel over the blue header, progress bar or item header flips to the previous / next item (one flick = one item, like Skip). If the card has unsaved edits the wheel stops and asks for Next or Skip.
+  * Moving: only the on-screen buttons move between items or save (**Previous Item**, **Skip for Now**, **Save**, and the queue boxes). From 0.13.2 there are no keyboard or mouse-wheel shortcuts: scrolling just scrolls. Buttons still work from the keyboard (Tab to one, then Space or Enter).
 * **Dashboard**: UAT Feedback Dashboard (KicksawUAT folder), shown on the app home page: waiting for triage, needs Kicksaw decision, in Jira, ready for retest, open items by status / severity / story, determinations and Jira sync.
 * **App navigation**: Home, UAT Review, UAT Feedback, UAT Stories, Dashboards, Reports. Test cases and test runs (v1) are still in the package but off the navigation and utility bar; add their tabs back for projects that use them.
 
@@ -50,6 +49,8 @@ data migration): fields `Claude_Proposed_Resolution__c`, `Claude_Classification_
 `Has_Claude_Proposal__c`, `Story_Suggested_by_Claude__c`; list view and report `UAT_Waiting_for_Claude`; named and
 external credential `Claude_UAT_Triage` (principal `Claude_Principal`); external service `ClaudeUATTriage`; flow element
 `Set_Has_Claude_Proposal`. The triage skill works from Claude Code or Codex (`AGENTS.md` / `CLAUDE.md` point to it).
+
+**Version 0.13.2 (Dec 2026):** UAT Review has no mouse-wheel or keyboard shortcuts: scrolling over the banner, queue or item header no longer flips items. Only the on-screen buttons move between items or save.
 
 **Version 0.13.1 (Dec 2026):** Testers close their own retests: the Ready for Retest email asks them to retest, then Edit and set Status to Resolved (works) or New (still wrong). Testers can change Status only that way; the Final Resolution is filled in for them, and a failed retest on an item with a Jira ticket reopens the ticket. No email for a tester's own change.
 
@@ -97,7 +98,7 @@ release exists, never on routine runs.
 your org's alias. The tag is `latest.tag` in `plugins/kicksaw-uat/skills/kicksaw-uat/install-versions.json`; `my-uat-sandbox` stands for
 your alias. Both commands can be pasted as they are once the alias is changed:
 ```bash
-git clone --depth 1 --branch v0.13.1 https://github.com/iandevlin-pixel/kicksaw-uat-app.git && cd kicksaw-uat-app
+git clone --depth 1 --branch v0.13.2 https://github.com/iandevlin-pixel/kicksaw-uat-app.git && cd kicksaw-uat-app
 ```
 ```bash
 bash scripts/install.sh my-uat-sandbox
@@ -118,7 +119,7 @@ First install only (the org has no Kicksaw UAT Setting records yet):
 ```bash
 sf project deploy start -o my-uat-sandbox --manifest manifest/first-install.xml
 ```
-Then set `Installed_Version__c` on Kicksaw UAT Setting `Default` to the version and tag, for example `0.13.1 (v0.13.1)`.
+Then set `Installed_Version__c` on Kicksaw UAT Setting `Default` to the version and tag, for example `0.13.2 (v0.13.2)`.
 
 - `manifest/uat-app.xml` leaves out profiles and the settings records, so a redeploy never overwrites a project's
   settings or the client's profiles. Access comes from the app's permission sets.

@@ -15,7 +15,7 @@ import saveDecision from '@salesforce/apex/UatReviewController.saveDecision';
 //      Resolution when closing.
 //   3. Save: one button saves everything and opens the next item still to review.
 // Only Needs Jira Ticket asks for a Jira ticket; the status never does. Previous Item and Skip for Now move without
-// saving. The mouse wheel over the banner, queue or item header flips items, like Skip (Ben, Nov 13).
+// saving. Only on-screen buttons move between items or save: no mouse-wheel or keyboard shortcuts (Ian, Dec 8; 0.13.2).
 const TYPES = ['Bug', 'Enhancement', 'Training', 'Duplicate'];
 const SEVERITIES = ['Blocker', 'High', 'Medium', 'Low'];
 const RECOMMENDATIONS = ['Do Now', 'Later Phase', 'Not Recommended'];
@@ -30,8 +30,6 @@ const SUGGESTIONS = [
     { match: 'duplicate', status: 'Resolved', type: 'Duplicate' },
     { match: "won't do", status: 'Resolved' }
 ];
-const EDITABLE_TAGS = ['TEXTAREA', 'INPUT', 'SELECT', 'LIGHTNING-RECORD-PICKER'];
-const WHEEL_QUIET_MS = 350;
 const SMALL_SCREEN_PX = 768;
 const BOTTOM_RESERVE_PX = 52; // room for an app utility bar under the page
 
@@ -61,9 +59,6 @@ export default class UatReview extends NavigationMixin(LightningElement) {
     showStoryPicker = false;
     touched = false;
 
-    wheelLocked = false;
-    wheelTimer;
-
     @wire(getRecord, { recordId: '$pickedStoryId', fields: [STORY_NAME, STORY_URL] })
     wiredStory({ data }) {
         if (data) {
@@ -80,7 +75,6 @@ export default class UatReview extends NavigationMixin(LightningElement) {
 
     disconnectedCallback() {
         window.removeEventListener('resize', this.onResize);
-        clearTimeout(this.wheelTimer);
     }
 
     renderedCallback() {
@@ -364,37 +358,6 @@ export default class UatReview extends NavigationMixin(LightningElement) {
         } finally {
             this.saving = false;
         }
-    }
-
-    // ---------- mouse wheel "Rolodex" (Ben, Nov 13) ----------
-    handleWheel(e) {
-        if (!this.current || this.loading || this.saving) return;
-        if (this.isEditable(e)) return;
-        e.preventDefault();
-        if (this.wheelLocked) {
-            this.armWheelLock();
-            return;
-        }
-        if (Math.abs(e.deltaY) < 4) return;
-        this.armWheelLock();
-        if (this.hasUnsavedWork) {
-            this.navNotice = 'You have unsaved changes on this item: save it, or click Skip for Now to drop them.';
-            return;
-        }
-        if (e.deltaY > 0) this.handleSkip();
-        else this.handleBack();
-    }
-    armWheelLock() {
-        this.wheelLocked = true;
-        clearTimeout(this.wheelTimer);
-        // eslint-disable-next-line @lwc/lwc/no-async-operation
-        this.wheelTimer = setTimeout(() => {
-            this.wheelLocked = false;
-        }, WHEEL_QUIET_MS);
-    }
-    isEditable(e) {
-        const path = (e.composedPath && e.composedPath()) || [e.target];
-        return path.some((n) => n && n.tagName && (EDITABLE_TAGS.includes(n.tagName) || n.isContentEditable));
     }
 
     handleOpenItem(e) {

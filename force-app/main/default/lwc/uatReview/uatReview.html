@@ -1,6 +1,6 @@
 <template>
-    <article class="ur" style={rootStyle} tabindex="0" aria-label="UAT Review">
-        <header class="ur-head" onwheel={handleWheel}>
+    <article class="ur" style={rootStyle} aria-label="UAT Review">
+        <header class="ur-head">
             <div class="ur-title">
                 <h2 class="ur-h">UAT Review</h2>
                 <span lwc:if={hasItems} class="ur-badge" title="Still to review">{remaining} Left</span>
@@ -28,7 +28,7 @@
                 </div>
             </template>
             <template lwc:elseif={current}>
-                <section class="ur-queue" aria-label="Review Queue" onwheel={handleWheel}>
+                <section class="ur-queue" aria-label="Review Queue">
                     <p class="ur-queue-pos"><strong>Item {position} of {total}</strong><span class="ur-muted">&nbsp;· {remaining} still to review</span></p>
                     <ol class="ur-boxes" aria-label="Items in This Queue">
                         <template for:each={queueBoxes} for:item="q">
@@ -40,7 +40,7 @@
                 </section>
 
                 <section class="ur-panel" aria-label="Item and Decision" aria-live="polite">
-                    <div class="ur-panel-head" onwheel={handleWheel}>
+                    <div class="ur-panel-head">
                         <div class="ur-item-title">
                             <span class="ur-item-ico" aria-hidden="true">
                                 <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"></rect><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"></path></svg>

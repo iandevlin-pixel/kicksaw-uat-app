@@ -1,6 +1,6 @@
 {
   "name": "kicksaw-uat",
-  "version": "0.13.1",
+  "version": "0.13.2",
   "description": "The Kicksaw UAT process as one skill, /kicksaw-uat <project>: a read-only prerequisite and readiness check, install and upgrade of the Kicksaw UAT App from a tagged release, settings, personas and test users, access, story sync, triage, Jira, status sync and reporting. No hooks and no MCP servers: nothing runs until you call the skill.",
   "author": {
     "name": "Kicksaw"

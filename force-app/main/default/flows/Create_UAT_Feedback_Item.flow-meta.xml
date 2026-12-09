@@ -338,7 +338,7 @@
             <inputParameters>
                 <name>label</name>
                 <value>
-                    <stringValue>Tested Story</stringValue>
+                    <stringValue>Jira Story</stringValue>
                 </value>
             </inputParameters>
             <inputParameters>

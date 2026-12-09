@@ -1,6 +1,6 @@
 # Kicksaw UAT Testing Application
 
-> **Kicksaw UAT App 0.13.2 (UAT App v2), Claude plugin 0.13.2.** Source of truth for installs is the tagged release in
+> **Kicksaw UAT App 0.13.3 (UAT App v2), Claude plugin 0.13.3.** Source of truth for installs is the tagged release in
 > [iandevlin-pixel/kicksaw-uat-app](https://github.com/iandevlin-pixel/kicksaw-uat-app), based on Kicksaw's original
 > repo [Kicksaw-Consulting/internal-uat-application](https://github.com/Kicksaw-Consulting/internal-uat-application)
 > (v1 and its install links live there, unchanged). Install with the `kicksaw-uat` skill (see "Install UAT App v2").
@@ -42,13 +42,15 @@ Deploy: `sf project deploy start -d force-app -o <alias>` (API 62). Assign Kicks
 Kicksaw_UAT_App_End_User (testers) and Kicksaw_UAT_App_Integration (the integration user for routine runs); the skill's
 setup asks which users are which and assigns them. Put the **New UAT Feedback** utility item (flow
 `Create_UAT_Feedback_Item`) on the utility bar of every app the testers test in, so they can report from where they are.
-The form has Type, Severity, Tested Story (optional), Expected / Actual, Steps, files, and captures the current page and record.
+The form has Type, Severity, Jira Story (optional), Expected / Actual, Steps, files, and captures the current page and record.
 
 **AI-agnostic:** nothing users see names an AI product. Some API names still contain `Claude` (renaming them needs a
 data migration): fields `Claude_Proposed_Resolution__c`, `Claude_Classification_Reasoning__c`, `Claude_Repro_Steps__c`,
 `Has_Claude_Proposal__c`, `Story_Suggested_by_Claude__c`; list view and report `UAT_Waiting_for_Claude`; named and
 external credential `Claude_UAT_Triage` (principal `Claude_Principal`); external service `ClaudeUATTriage`; flow element
 `Set_Has_Claude_Proposal`. The triage skill works from Claude Code or Codex (`AGENTS.md` / `CLAUDE.md` point to it).
+
+**Version 0.13.3 (Dec 2026):** The New UAT Feedback form labels the story field Jira Story, matching the item page.
 
 **Version 0.13.2 (Dec 2026):** UAT Review has no mouse-wheel or keyboard shortcuts: scrolling over the banner, queue or item header no longer flips items. Only the on-screen buttons move between items or save.
 
@@ -98,7 +100,7 @@ release exists, never on routine runs.
 your org's alias. The tag is `latest.tag` in `plugins/kicksaw-uat/skills/kicksaw-uat/install-versions.json`; `my-uat-sandbox` stands for
 your alias. Both commands can be pasted as they are once the alias is changed:
 ```bash
-git clone --depth 1 --branch v0.13.2 https://github.com/iandevlin-pixel/kicksaw-uat-app.git && cd kicksaw-uat-app
+git clone --depth 1 --branch v0.13.3 https://github.com/iandevlin-pixel/kicksaw-uat-app.git && cd kicksaw-uat-app
 ```
 ```bash
 bash scripts/install.sh my-uat-sandbox
@@ -119,7 +121,7 @@ First install only (the org has no Kicksaw UAT Setting records yet):
 ```bash
 sf project deploy start -o my-uat-sandbox --manifest manifest/first-install.xml
 ```
-Then set `Installed_Version__c` on Kicksaw UAT Setting `Default` to the version and tag, for example `0.13.2 (v0.13.2)`.
+Then set `Installed_Version__c` on Kicksaw UAT Setting `Default` to the version and tag, for example `0.13.3 (v0.13.3)`.
 
 - `manifest/uat-app.xml` leaves out profiles and the settings records, so a redeploy never overwrites a project's
   settings or the client's profiles. Access comes from the app's permission sets.

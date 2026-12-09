@@ -2,9 +2,9 @@
   "_comment": "Where the kicksaw-uat skill installs the Kicksaw UAT App from. Standard path: deploy the source of a tagged GitHub release. Update 'latest' when a new release is tagged. The package section is optional and unused until a package version exists.",
   "app": "Kicksaw UAT App",
   "latest": {
-    "version": "0.13.2",
-    "tag": "v0.13.2",
-    "notes": "UAT Review: the mouse wheel over the banner, queue or item header no longer moves to another item, and there are no keyboard shortcuts. Only the on-screen buttons (Previous Item, Skip for Now, Save, the queue boxes and the choices in the three steps) move between items or save; scrolling scrolls and keys type. Buttons still work from the keyboard (Tab, then Space or Enter). Includes 0.13.1 (testers close their own retests). Upgrade: no setup change."
+    "version": "0.13.3",
+    "tag": "v0.13.3",
+    "notes": "The New UAT Feedback form labels the story field Jira Story, matching the item page (it said Tested Story). Includes 0.13.2 (no shortcuts on UAT Review) and 0.13.1 (testers close their own retests). Upgrade: no setup change."
   },
   "source": {
     "repo": "https://github.com/iandevlin-pixel/kicksaw-uat-app.git",

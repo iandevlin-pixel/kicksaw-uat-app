@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomPermission xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Marks a UAT tester (granted by Kicksaw UAT App End User). Testers may change an item's Status only after a retest: from Ready for Retest to Resolved (it works) or New (still wrong).</description>
+    <isLicensed>false</isLicensed>
+    <label>UAT Tester</label>
+</CustomPermission>

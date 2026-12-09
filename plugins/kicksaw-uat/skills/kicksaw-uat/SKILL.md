@@ -503,8 +503,14 @@ Ready for Retest → Resolved. Two of these are set by Kicksaw only, never by Ji
   set to send to the decision owner.
 The tester is emailed when an item moves to Needs More Info, Ready for Retest or Resolved (app 0.13.0). The email
 carries Kicksaw Notes, and the Final Resolution when Resolved, so write both to be read on their own. At Ready for
-Retest the email asks the tester to retest and, if it's still wrong, to log a new UAT Feedback item naming this one;
-testers no longer record retests on the item.
+Retest the email asks the tester to retest in the org, then click Edit and set Status: **Resolved** if it works,
+**New** if it's still wrong, with a short note at the top of Actual Behavior (app 0.13.1). Testers (UAT Tester
+permission, from the End User permission set) can change Status only from Ready for Retest, and only to those two;
+the Block_Tester_Status_Change rule stops anything else. The before-save flow fills the Final Resolution ("The tester
+retested and confirmed it works.") when a tester resolves, and for an item with a Jira ticket turns the tester's
+New into In Progress with `Jira_Sync_Status__c = 'Reopen Requested'` and `Retest_Failed_At__c`, so 2.3b reopens the
+ticket. An item without a ticket goes back to New and into UAT Review's queue. A status change the tester makes
+themselves sends them no email.
 
 Pick up `Needs_Jira_Ticket__c = true AND JIRA_Ticket_URL__c = null AND Kicksaw_Determination__c IN ('Bug','Enhancement')`
 (from 0.13.0 the determination is the Type the reviewer set; the item's status can be anything).
@@ -524,8 +530,9 @@ Only bugs and enhancements go to Jira; everything else is resolved in Salesforce
   On failure: `Jira_Sync_Status__c = Failed` and report it.
 
 ### 2.3b Reopen Jira tickets after a failed retest
-App 0.13.0 takes the **Retest Result** button off the page, so this only runs for an item that still has
-`Jira_Sync_Status__c = 'Reopen Requested'` (set before 0.13.0, or by a reviewer by hand). Before 0.13.0, when a tester
+From app 0.13.1 the before-save flow sets `Jira_Sync_Status__c = 'Reopen Requested'` (with Status In Progress and
+`Retest_Failed_At__c`) when a tester sets an item with a Jira ticket from Ready for Retest back to New. Use the top of
+`Actual_Behavior__c` for what is still wrong (in your own words). Before 0.13.0, when a tester
 recorded **Retest Result > It is still wrong** (app 0.4.0 and later), the same item was reopened: `Status__c =
 In Progress`, `Jira_Sync_Status__c = 'Reopen Requested'`, `Retest_Failed_At__c` = when, and the tester's words are
 added to `Retest_Notes__c`. Pick up `Jira_Sync_Status__c = 'Reopen Requested' AND JIRA_Ticket_URL__c != null`:
@@ -551,9 +558,8 @@ report under "Waiting on the tester or the client" with its Jira status, so a re
 ticket reached its done status *after* `Retest_Failed_At__c` (compare Jira's status-category change date). A ticket
 that is still Done from before the failed retest keeps the item In Progress. Never touch an item whose
 `Jira_Sync_Status__c` is `Reopen Requested`; 2.3b handles it first.
-Closing after a retest is Kicksaw's step from 0.13.0: once the tester has retested (on the UAT call, or with no new item
-logged against it), a reviewer sets Resolved with a Final Resolution line. If the tester logs a new item saying it's
-still wrong, triage links it to this one and a reviewer reopens the Jira ticket by hand.
+Closing after a retest is the tester's step from 0.13.1: they set Resolved (or New if it's still wrong). Items left in
+Ready for Retest for a long time: list them in the report so a reviewer can chase the tester.
 
 ## 3. Report
 End every run with a short summary: app version (current / upgrade available), utility bar check (apps OK / re-added / still missing), stories synced, items triaged by proposed classification, Needs Info items the tester replied to, items waiting for a

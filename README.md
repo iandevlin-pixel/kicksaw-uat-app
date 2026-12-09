@@ -1,6 +1,6 @@
 # Kicksaw UAT Testing Application
 
-> **Kicksaw UAT App 0.13.0 (UAT App v2), Claude plugin 0.13.0.** Source of truth for installs is the tagged release in
+> **Kicksaw UAT App 0.13.1 (UAT App v2), Claude plugin 0.13.1.** Source of truth for installs is the tagged release in
 > [iandevlin-pixel/kicksaw-uat-app](https://github.com/iandevlin-pixel/kicksaw-uat-app), based on Kicksaw's original
 > repo [Kicksaw-Consulting/internal-uat-application](https://github.com/Kicksaw-Consulting/internal-uat-application)
 > (v1 and its install links live there, unchanged). Install with the `kicksaw-uat` skill (see "Install UAT App v2").
@@ -51,6 +51,8 @@ data migration): fields `Claude_Proposed_Resolution__c`, `Claude_Classification_
 external credential `Claude_UAT_Triage` (principal `Claude_Principal`); external service `ClaudeUATTriage`; flow element
 `Set_Has_Claude_Proposal`. The triage skill works from Claude Code or Codex (`AGENTS.md` / `CLAUDE.md` point to it).
 
+**Version 0.13.1 (Dec 2026):** Testers close their own retests: the Ready for Retest email asks them to retest, then Edit and set Status to Resolved (works) or New (still wrong). Testers can change Status only that way; the Final Resolution is filled in for them, and a failed retest on an item with a Jira ticket reopens the ticket. No email for a tester's own change.
+
 **Version 0.13.0 (Dec 2026):** UAT Review and UAT Feedback page clean-up. UAT Review: the decision sits inside the item's panel in three steps: 1. Set UAT Fields (the status on a clickable path with triage's pick marked Suggested, Type and Severity dropdowns, Needs Jira Ticket, and Kicksaw Recommendation or the original item where they apply), 2. Notes (new Kicksaw Notes field, emailed to the tester, plus the Final Resolution when closing), 3. Save. Previous Item and Skip for Now move to the banner; tabs, counts, keyboard shortcuts and the Status Now line are gone; Repro Steps and Actual Behavior sit with the tester's report. Only Needs Jira Ticket asks for a Jira ticket; the status no longer does, and the push no longer sets the status. Type is copied into Kicksaw Determination on save. Tester emails go out at Needs More Info, Ready for Retest and Resolved, with Kicksaw Notes. UAT Feedback page: Tester, Kicksaw and System Information sections; Tested Story is labeled Jira Story; the Jira section is gone (the Jira Ticket link stays in Kicksaw); Record Link is blank when no record was captured; Duplicate Of shows only for duplicates; only Edit and Delete buttons (Retest Result and Create Jira Ticket removed); the Related tab is now Files, with Files only. Testers can no longer delete items. New items are numbered UAT-xxxx (existing UATI- items keep their names). Classification Reasoning, Story Suggested by Triage, Rough Size, Captured Record, Needed for Go Live?, Priority Ranking, Retest Of and TaskRay Ticket are off every page and out of the code; the fields and values stay until a later release deletes them. Triage text is shorter. Upgrade: no setup change.
 
 **Version 0.12.0 (Dec 2026):** UAT Review redesign, from the UAT Review Redesign mockup: a queue bar with one numbered box per item and the next three items; a record-style strip (Type, Severity, Tested Story with the Suggested by Triage tag, Submitted By, Submitted); the status path from the record page with a Status Now line; the tester's report and the triage side by side, each sized to its own content; and a three-step Decide This Item panel. Step 1 groups the decisions (Send to Jira, Close Without Jira, Ask the Tester, Ask the Client) with triage's pick marked Suggested and Severity beside them; step 2 is the Final Resolution, the question for the tester, or Kicksaw Recommendation and Rough Size for the client; step 3 says what saving will do and saves everything at once, then opens the next item. No drafts: the Next button is gone; Previous Item and Skip for Now move without saving. Tab counts on To Review and Needs Info, and session counters (Sent to Jira, Closed Without Jira, Sent Back to Tester, Sent to Client, Still to Review). New Apex: UatReviewController.getCounts and askClient. Upgrade: no setup change.
@@ -95,7 +97,7 @@ release exists, never on routine runs.
 your org's alias. The tag is `latest.tag` in `plugins/kicksaw-uat/skills/kicksaw-uat/install-versions.json`; `my-uat-sandbox` stands for
 your alias. Both commands can be pasted as they are once the alias is changed:
 ```bash
-git clone --depth 1 --branch v0.13.0 https://github.com/iandevlin-pixel/kicksaw-uat-app.git && cd kicksaw-uat-app
+git clone --depth 1 --branch v0.13.1 https://github.com/iandevlin-pixel/kicksaw-uat-app.git && cd kicksaw-uat-app
 ```
 ```bash
 bash scripts/install.sh my-uat-sandbox
@@ -116,7 +118,7 @@ First install only (the org has no Kicksaw UAT Setting records yet):
 ```bash
 sf project deploy start -o my-uat-sandbox --manifest manifest/first-install.xml
 ```
-Then set `Installed_Version__c` on Kicksaw UAT Setting `Default` to the version and tag, for example `0.13.0 (v0.13.0)`.
+Then set `Installed_Version__c` on Kicksaw UAT Setting `Default` to the version and tag, for example `0.13.1 (v0.13.1)`.
 
 - `manifest/uat-app.xml` leaves out profiles and the settings records, so a redeploy never overwrites a project's
   settings or the client's profiles. Access comes from the app's permission sets.

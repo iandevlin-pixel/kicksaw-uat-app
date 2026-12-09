@@ -175,7 +175,7 @@
             <label>Yes</label>
         </rules>
     </decisions>
-    <description>Notifies the tester (Submitted By, else Created By) when the item moves to Needs More Info, Ready for Retest or Resolved (app 0.13.0). The email carries Kicksaw Notes, and the Final Resolution when Resolved. Channel (App, Email or Both) comes from Kicksaw_UAT_Setting__mdt.Default (blank = App).</description>
+    <description>Notifies the tester (Submitted By, else Created By) when the item moves to Needs More Info, Ready for Retest or Resolved (app 0.13.0), unless the tester made the change themselves (0.13.1: a tester closing their own retest gets no email). The email carries Kicksaw Notes, and the Final Resolution when Resolved. Channel (App, Email or Both) comes from Kicksaw_UAT_Setting__mdt.Default (blank = App).</description>
     <environments>Default</environments>
     <formulas>
         <description>The Final Resolution for the email, only when the item is Resolved.</description>
@@ -199,13 +199,13 @@
         <description>First line of the email.</description>
         <name>fxEmailLead</name>
         <dataType>String</dataType>
-        <expression>IF({!fxIsNeedsInfo}, &quot;We need more information before we can decide this item. Our question is below. To answer, open the item, click Edit and add the details to your report.&quot;, IF(ISPICKVAL({!$Record.Status__c}, &quot;Ready for Retest&quot;), &quot;A fix is ready for you to retest. Try the same steps again. If it works, there is nothing more to do: we will close the item. If it is still wrong, log a new UAT Feedback item and mention &quot; &amp; {!$Record.Name} &amp; &quot;.&quot;, IF({!fxStatus} = &quot;Resolved&quot;, &quot;We closed this item. Our notes are below.&quot;, &quot;We closed this item as &quot; &amp; {!fxStatus} &amp; &quot;. Our notes are below.&quot;)))</expression>
+        <expression>IF({!fxIsNeedsInfo}, &quot;We need more information before we can decide this item. Our question is below. To answer, open the item, click Edit and add the details to your report.&quot;, IF(ISPICKVAL({!$Record.Status__c}, &quot;Ready for Retest&quot;), &quot;A fix is ready for you to retest. Please test this item again in the org, using the same steps. Then open the item, click Edit and update its Status: choose Resolved if it now works, or New if it is still wrong, and add a short note on what you saw to Actual Behavior.&quot;, IF({!fxStatus} = &quot;Resolved&quot;, &quot;We closed this item. Our notes are below.&quot;, &quot;We closed this item as &quot; &amp; {!fxStatus} &amp; &quot;. Our notes are below.&quot;)))</expression>
     </formulas>
     <formulas>
         <description>The short message, used for the bell notice.</description>
         <name>fxBody</name>
         <dataType>String</dataType>
-        <expression>IF({!fxIsNeedsInfo}, &quot;We need more information before we can decide this item. Our question is in Kicksaw Notes. To answer, open the item, click Edit and add the details to your report.&quot;, IF(ISPICKVAL({!$Record.Status__c}, &quot;Ready for Retest&quot;), &quot;A fix is ready for you to retest. Try the same steps again. If it works, there is nothing more to do: we will close the item. If it is still wrong, log a new UAT Feedback item and mention &quot; &amp; {!$Record.Name} &amp; &quot;.&quot;, IF({!fxStatus} = &quot;Resolved&quot;, &quot;We closed this item. Our notes are in Kicksaw Notes.&quot;, &quot;We closed this item as &quot; &amp; {!fxStatus} &amp; &quot;. Our notes are in Kicksaw Notes.&quot;)))</expression>
+        <expression>IF({!fxIsNeedsInfo}, &quot;We need more information before we can decide this item. Our question is in Kicksaw Notes. To answer, open the item, click Edit and add the details to your report.&quot;, IF(ISPICKVAL({!$Record.Status__c}, &quot;Ready for Retest&quot;), &quot;A fix is ready for you to retest. Please test this item again in the org, using the same steps. Then open the item, click Edit and update its Status: choose Resolved if it now works, or New if it is still wrong, and add a short note on what you saw to Actual Behavior.&quot;, IF({!fxStatus} = &quot;Resolved&quot;, &quot;We closed this item. Our notes are in Kicksaw Notes.&quot;, &quot;We closed this item as &quot; &amp; {!fxStatus} &amp; &quot;. Our notes are in Kicksaw Notes.&quot;)))</expression>
     </formulas>
     <formulas>
         <description>True when the item just moved to Needs More Info (the trigger only runs on a status change).</description>
@@ -323,7 +323,7 @@
         <connector>
             <targetReference>Get_Setting</targetReference>
         </connector>
-        <filterFormula>AND(ISCHANGED({!$Record.Status__c}), OR(ISPICKVAL({!$Record.Status__c}, &quot;Needs More Info&quot;), ISPICKVAL({!$Record.Status__c}, &quot;Ready for Retest&quot;), ISPICKVAL({!$Record.Status__c}, &quot;Resolved&quot;)))</filterFormula>
+        <filterFormula>AND(ISCHANGED({!$Record.Status__c}), {!$User.Id} &lt;&gt; IF(ISBLANK({!$Record.SubmittedBy__c}), {!$Record.CreatedById}, {!$Record.SubmittedBy__c}), OR(ISPICKVAL({!$Record.Status__c}, &quot;Needs More Info&quot;), ISPICKVAL({!$Record.Status__c}, &quot;Ready for Retest&quot;), ISPICKVAL({!$Record.Status__c}, &quot;Resolved&quot;)))</filterFormula>
         <object>UAT_Feedback__c</object>
         <recordTriggerType>Update</recordTriggerType>
         <triggerType>RecordAfterSave</triggerType>

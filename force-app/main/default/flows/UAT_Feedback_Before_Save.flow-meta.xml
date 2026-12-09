@@ -2,6 +2,52 @@
 <Flow xmlns="http://soap.sforce.com/2006/04/metadata">
     <apiVersion>62.0</apiVersion>
     <assignments>
+        <name>Set_Reopen_Jira</name>
+        <label>Set Reopen Jira</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>$Record.Status__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>In Progress</stringValue>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>$Record.Jira_Sync_Status__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>Reopen Requested</stringValue>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>$Record.Retest_Failed_At__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>$Flow.CurrentDateTime</elementReference>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>Set_Has_Claude_Proposal</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
+        <name>Set_Tester_Resolution</name>
+        <label>Set Tester Resolution</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>$Record.Resolution__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>&lt;p&gt;The tester retested and confirmed it works.&lt;/p&gt;</stringValue>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>Set_Has_Claude_Proposal</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
         <name>Set_Has_Claude_Proposal</name>
         <label>Set Has Proposed Resolution</label>
         <locationX>176</locationX>
@@ -52,12 +98,86 @@
             <label>Yes</label>
         </rules>
     </decisions>
-    <description>Keeps Has Proposed Resolution in sync with Proposed Resolution so list views can filter on it, and fills Tested Story (Jira) from the picked UAT Story.</description>
+    <decisions>
+        <name>Which_Retest_Result</name>
+        <label>Which retest result?</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>Set_Has_Claude_Proposal</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>Not a Tester Retest</defaultConnectorLabel>
+        <rules>
+            <name>Works_Now</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>fxIsTesterRetest</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>$Record.Status__c</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <stringValue>Resolved</stringValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>$Record.Resolution__c</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Set_Tester_Resolution</targetReference>
+            </connector>
+            <label>Works Now</label>
+        </rules>
+        <rules>
+            <name>Still_Wrong_With_Jira</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>fxIsTesterRetest</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>$Record.Status__c</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <stringValue>New</stringValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>$Record.JIRA_Ticket_URL__c</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Set_Reopen_Jira</targetReference>
+            </connector>
+            <label>Still Wrong with Jira</label>
+        </rules>
+    </decisions>
+    <description>Keeps Has Proposed Resolution in sync with Proposed Resolution so list views can filter on it, and fills Tested Story (Jira) from the picked UAT Story. After a retest (app 0.13.1): a tester who sets Resolved gets a Final Resolution line filled in; a tester who sets New on an item with a Jira ticket moves it to In Progress with Jira Sync Status Reopen Requested and Retest Failed At, so the next run reopens the ticket.</description>
     <environments>Default</environments>
     <formulas>
         <name>fxHasProposal</name>
         <dataType>Boolean</dataType>
         <expression>NOT(ISBLANK({!$Record.Claude_Proposed_Resolution__c}))</expression>
+    </formulas>
+    <formulas>
+        <description>True when a tester (UAT Tester permission, not a Kicksaw reviewer) just moved the item out of Ready for Retest.</description>
+        <name>fxIsTesterRetest</name>
+        <dataType>Boolean</dataType>
+        <expression>AND(TEXT({!$Record__Prior.Status__c}) = &quot;Ready for Retest&quot;, TEXT({!$Record.Status__c}) &lt;&gt; &quot;Ready for Retest&quot;, {!$Permission.UAT_Tester}, NOT({!$Permission.UAT_Kicksaw_Reviewer}))</expression>
     </formulas>
     <interviewLabel>UAT Feedback - Before Save {!$Flow.CurrentDateTime}</interviewLabel>
     <label>UAT Feedback - Before Save</label>
@@ -78,7 +198,7 @@
         <locationX>50</locationX>
         <locationY>0</locationY>
         <connector>
-            <targetReference>Set_Has_Claude_Proposal</targetReference>
+            <targetReference>Which_Retest_Result</targetReference>
         </connector>
         <object>UAT_Feedback__c</object>
         <recordTriggerType>CreateAndUpdate</recordTriggerType>

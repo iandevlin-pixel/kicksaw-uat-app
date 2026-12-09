@@ -152,6 +152,7 @@
         <members>Create_Test_Run_Cases_in_Flow</members>
         <members>UAT_Integration</members>
         <members>UAT_Kicksaw_Reviewer</members>
+        <members>UAT_Tester</members>
         <name>CustomPermission</name>
     </types>
     <types>
@@ -309,6 +310,7 @@
         <members>UAT_Feedback__c.Closed_Needs_Resolution</members>
         <members>UAT_Feedback__c.Duplicate_Needs_Original</members>
         <members>UAT_Feedback__c.Jira_Ticket_Needs_Determination</members>
+        <members>UAT_Feedback__c.Block_Tester_Status_Change</members>
         <name>ValidationRule</name>
     </types>
     <types>

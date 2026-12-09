@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Block_Tester_Status_Change</fullName>
+    <active>true</active>
+    <description>A tester (UAT Tester permission, without Kicksaw Reviewer or Integration) may change Status only after a retest: Ready for Retest to Resolved or New. In Progress is allowed when the before-save flow reopens the Jira ticket for a failed retest.</description>
+    <errorConditionFormula>ISCHANGED(Status__c) &amp;&amp; $Permission.UAT_Tester &amp;&amp; NOT($Permission.UAT_Kicksaw_Reviewer) &amp;&amp; NOT($Permission.UAT_Integration) &amp;&amp;
+NOT(
+  ISPICKVAL(PRIORVALUE(Status__c), &quot;Ready for Retest&quot;) &amp;&amp;
+  OR(ISPICKVAL(Status__c, &quot;Resolved&quot;), ISPICKVAL(Status__c, &quot;New&quot;),
+     ISPICKVAL(Status__c, &quot;In Progress&quot;) &amp;&amp; ISPICKVAL(Jira_Sync_Status__c, &quot;Reopen Requested&quot;))
+)</errorConditionFormula>
+    <errorDisplayField>Status__c</errorDisplayField>
+    <errorMessage>After a retest, set Status to Resolved if it now works, or New if it is still wrong. Kicksaw sets the other statuses.</errorMessage>
+</ValidationRule>

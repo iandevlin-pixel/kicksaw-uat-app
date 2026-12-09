@@ -8,6 +8,10 @@
         <apexClass>multiselectToCollection</apexClass>
         <enabled>true</enabled>
     </classAccesses>
+    <customPermissions>
+        <enabled>true</enabled>
+        <name>UAT_Tester</name>
+    </customPermissions>
     <description>End User access to the UAT feedback app and objects.</description>
     <fieldPermissions>
         <editable>false</editable>

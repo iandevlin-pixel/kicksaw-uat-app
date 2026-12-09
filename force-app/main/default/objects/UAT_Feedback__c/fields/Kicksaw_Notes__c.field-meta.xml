@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Kicksaw_Notes__c</fullName>
+    <description>Kicksaw&apos;s notes for the tester on this item, written on UAT Review or the record page. The Notify Tester flow emails them to the tester when the item moves to Needs More Info (the question), Ready for Retest or Resolved. App 0.13.0.</description>
+    <inlineHelpText>Emailed to the tester when the item moves to Needs More Info, Ready for Retest or Resolved. Write only what the tester should read.</inlineHelpText>
+    <label>Kicksaw Notes</label>
+    <length>32768</length>
+    <trackTrending>false</trackTrending>
+    <type>LongTextArea</type>
+    <visibleLines>6</visibleLines>
+</CustomField>

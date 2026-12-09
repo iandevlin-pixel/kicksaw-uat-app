@@ -161,7 +161,7 @@
     <externalSharingModel>Private</externalSharingModel>
     <label>UAT Feedback</label>
     <nameField>
-        <displayFormat>UATI-{0000}</displayFormat>
+        <displayFormat>UAT-{0000}</displayFormat>
         <label>UAT Feedback Name</label>
         <type>AutoNumber</type>
     </nameField>

@@ -71,28 +71,8 @@
                     <name>uiBehavior</name>
                     <value>none</value>
                 </fieldInstanceProperties>
-                <fieldItem>Record.Sprint__c</fieldItem>
-                <identifier>RecordSprint_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldInstanceProperties>
-                    <name>uiBehavior</name>
-                    <value>none</value>
-                </fieldInstanceProperties>
                 <fieldItem>Record.Tested_Story__c</fieldItem>
                 <identifier>RecordTested_Story_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldInstanceProperties>
-                    <name>uiBehavior</name>
-                    <value>readonly</value>
-                </fieldInstanceProperties>
-                <fieldItem>Record.Story_Suggested_by_Claude__c</fieldItem>
-                <identifier>RecordStory_Suggested_by_Claude_cField</identifier>
             </fieldInstance>
         </itemInstances>
         <itemInstances>
@@ -105,10 +85,6 @@
                 <identifier>RecordSubmittedBy_cField</identifier>
             </fieldInstance>
         </itemInstances>
-        <name>Facet-8680dcf0-fcca-4df1-ba08-e20b73103ce6</name>
-        <type>Facet</type>
-    </flexiPageRegions>
-    <flexiPageRegions>
         <itemInstances>
             <fieldInstance>
                 <fieldInstanceProperties>
@@ -129,6 +105,10 @@
                 <identifier>RecordObjectName_cField</identifier>
             </fieldInstance>
         </itemInstances>
+        <name>Facet-s1c1</name>
+        <type>Facet</type>
+    </flexiPageRegions>
+    <flexiPageRegions>
         <itemInstances>
             <fieldInstance>
                 <fieldInstanceProperties>
@@ -169,7 +149,7 @@
                 <identifier>RecordActual_Behavior_cField</identifier>
             </fieldInstance>
         </itemInstances>
-        <name>Facet-b6c12900-4ec9-4a8a-99a6-57caffaf2f47</name>
+        <name>Facet-s1c2</name>
         <type>Facet</type>
     </flexiPageRegions>
     <flexiPageRegions>
@@ -177,23 +157,23 @@
             <componentInstance>
                 <componentInstanceProperties>
                     <name>body</name>
-                    <value>Facet-8680dcf0-fcca-4df1-ba08-e20b73103ce6</value>
+                    <value>Facet-s1c1</value>
                 </componentInstanceProperties>
                 <componentName>flexipage:column</componentName>
-                <identifier>flexipage_column1</identifier>
+                <identifier>flexipage_column_s1c1</identifier>
             </componentInstance>
         </itemInstances>
         <itemInstances>
             <componentInstance>
                 <componentInstanceProperties>
                     <name>body</name>
-                    <value>Facet-b6c12900-4ec9-4a8a-99a6-57caffaf2f47</value>
+                    <value>Facet-s1c2</value>
                 </componentInstanceProperties>
                 <componentName>flexipage:column</componentName>
-                <identifier>flexipage_column2</identifier>
+                <identifier>flexipage_column_s1c2</identifier>
             </componentInstance>
         </itemInstances>
-        <name>Facet-e30f4a97-190a-4c3b-9baf-0e1119e4645e</name>
+        <name>Facet-s1</name>
         <type>Facet</type>
     </flexiPageRegions>
     <flexiPageRegions>
@@ -213,82 +193,10 @@
                     <name>uiBehavior</name>
                     <value>none</value>
                 </fieldInstanceProperties>
-                <fieldItem>Record.Kicksaw_Recommendation__c</fieldItem>
-                <identifier>RecordKicksaw_Recommendation_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldInstanceProperties>
-                    <name>uiBehavior</name>
-                    <value>none</value>
-                </fieldInstanceProperties>
-                <fieldItem>Record.Rough_Size__c</fieldItem>
-                <identifier>RecordRough_Size_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldInstanceProperties>
-                    <name>uiBehavior</name>
-                    <value>none</value>
-                </fieldInstanceProperties>
-                <fieldItem>Record.Claude_Classification_Reasoning__c</fieldItem>
-                <identifier>RecordClaude_Classification_Reasoning_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldInstanceProperties>
-                    <name>uiBehavior</name>
-                    <value>none</value>
-                </fieldInstanceProperties>
                 <fieldItem>Record.Claude_Repro_Steps__c</fieldItem>
                 <identifier>RecordClaude_Repro_Steps_cField</identifier>
             </fieldInstance>
         </itemInstances>
-        <name>Facet-eff6a1e0-5032-41ec-8557-c455ac13411c</name>
-        <type>Facet</type>
-    </flexiPageRegions>
-    <flexiPageRegions>
-        <itemInstances>
-            <fieldInstance>
-                <fieldInstanceProperties>
-                    <name>uiBehavior</name>
-                    <value>readonly</value>
-                </fieldInstanceProperties>
-                <fieldItem>Record.Last_Triage_Run__c</fieldItem>
-                <identifier>RecordLast_Triage_Run_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <name>Facet-2604fe70-233f-478b-9516-6dc507db2e69</name>
-        <type>Facet</type>
-    </flexiPageRegions>
-    <flexiPageRegions>
-        <itemInstances>
-            <componentInstance>
-                <componentInstanceProperties>
-                    <name>body</name>
-                    <value>Facet-eff6a1e0-5032-41ec-8557-c455ac13411c</value>
-                </componentInstanceProperties>
-                <componentName>flexipage:column</componentName>
-                <identifier>flexipage_column3</identifier>
-            </componentInstance>
-        </itemInstances>
-        <itemInstances>
-            <componentInstance>
-                <componentInstanceProperties>
-                    <name>body</name>
-                    <value>Facet-2604fe70-233f-478b-9516-6dc507db2e69</value>
-                </componentInstanceProperties>
-                <componentName>flexipage:column</componentName>
-                <identifier>flexipage_column4</identifier>
-            </componentInstance>
-        </itemInstances>
-        <name>Facet-09bfbbf5-0af4-4f5c-add7-e692fc2ad3a9</name>
-        <type>Facet</type>
-    </flexiPageRegions>
-    <flexiPageRegions>
         <itemInstances>
             <fieldInstance>
                 <fieldInstanceProperties>
@@ -303,10 +211,64 @@
             <fieldInstance>
                 <fieldInstanceProperties>
                     <name>uiBehavior</name>
-                    <value>readonly</value>
+                    <value>none</value>
                 </fieldInstanceProperties>
                 <fieldItem>Record.Needs_Jira_Ticket__c</fieldItem>
                 <identifier>RecordNeeds_Jira_Ticket_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
+                <fieldItem>Record.JIRA_Ticket_URL__c</fieldItem>
+                <identifier>RecordJIRA_Ticket_URL_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
+        <name>Facet-s2c1</name>
+        <type>Facet</type>
+    </flexiPageRegions>
+    <flexiPageRegions>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
+                <fieldItem>Record.Kicksaw_Notes__c</fieldItem>
+                <identifier>RecordKicksaw_Notes_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
+                <fieldItem>Record.Resolution__c</fieldItem>
+                <identifier>RecordResolution_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
+                <fieldItem>Record.Sprint__c</fieldItem>
+                <identifier>RecordSprint_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
+                <fieldItem>Record.Kicksaw_Recommendation__c</fieldItem>
+                <identifier>RecordKicksaw_Recommendation_cField</identifier>
             </fieldInstance>
         </itemInstances>
         <itemInstances>
@@ -320,102 +282,16 @@
                 <visibilityRule>
                     <booleanFilter>1 OR 2</booleanFilter>
                     <criteria>
-                        <leftValue>{!Record.Kicksaw_Determination__c}</leftValue>
+                        <leftValue>{!Record.Type__c}</leftValue>
                         <operator>EQUAL</operator>
                         <rightValue>Duplicate</rightValue>
                     </criteria>
                     <criteria>
-                        <leftValue>{!Record.Status__c}</leftValue>
+                        <leftValue>{!Record.Kicksaw_Determination__c}</leftValue>
                         <operator>EQUAL</operator>
-                        <rightValue>New</rightValue>
+                        <rightValue>Duplicate</rightValue>
                     </criteria>
                 </visibilityRule>
-            </fieldInstance>
-        </itemInstances>
-        <name>Facet-80becea6-a296-40da-b7df-46c2d0bca065</name>
-        <type>Facet</type>
-    </flexiPageRegions>
-    <flexiPageRegions>
-        <itemInstances>
-            <fieldInstance>
-                <fieldInstanceProperties>
-                    <name>uiBehavior</name>
-                    <value>none</value>
-                </fieldInstanceProperties>
-                <fieldItem>Record.Resolution__c</fieldItem>
-                <identifier>RecordResolution_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <name>Facet-874b16d2-c300-44a7-8be8-688df5ffa4e5</name>
-        <type>Facet</type>
-    </flexiPageRegions>
-    <flexiPageRegions>
-        <itemInstances>
-            <componentInstance>
-                <componentInstanceProperties>
-                    <name>body</name>
-                    <value>Facet-80becea6-a296-40da-b7df-46c2d0bca065</value>
-                </componentInstanceProperties>
-                <componentName>flexipage:column</componentName>
-                <identifier>flexipage_column5</identifier>
-            </componentInstance>
-        </itemInstances>
-        <itemInstances>
-            <componentInstance>
-                <componentInstanceProperties>
-                    <name>body</name>
-                    <value>Facet-874b16d2-c300-44a7-8be8-688df5ffa4e5</value>
-                </componentInstanceProperties>
-                <componentName>flexipage:column</componentName>
-                <identifier>flexipage_column6</identifier>
-            </componentInstance>
-        </itemInstances>
-        <name>Facet-1580a907-b621-46f3-b890-556732951a92</name>
-        <type>Facet</type>
-    </flexiPageRegions>
-    <flexiPageRegions>
-        <itemInstances>
-            <fieldInstance>
-                <fieldInstanceProperties>
-                    <name>uiBehavior</name>
-                    <value>none</value>
-                </fieldInstanceProperties>
-                <fieldItem>Record.JIRA_Ticket_URL__c</fieldItem>
-                <identifier>RecordJIRA_Ticket_URL_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldInstanceProperties>
-                    <name>uiBehavior</name>
-                    <value>none</value>
-                </fieldInstanceProperties>
-                <fieldItem>Record.Jira_Sync_Status__c</fieldItem>
-                <identifier>RecordJira_Sync_Status_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <name>Facet-90fe78e6-c05e-4dba-880f-576eb0813cc0</name>
-        <type>Facet</type>
-    </flexiPageRegions>
-    <flexiPageRegions>
-        <itemInstances>
-            <fieldInstance>
-                <fieldInstanceProperties>
-                    <name>uiBehavior</name>
-                    <value>none</value>
-                </fieldInstanceProperties>
-                <fieldItem>Record.Jira_Status__c</fieldItem>
-                <identifier>RecordJira_Status_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldInstanceProperties>
-                    <name>uiBehavior</name>
-                    <value>none</value>
-                </fieldInstanceProperties>
-                <fieldItem>Record.Jira_Latest_Comment__c</fieldItem>
-                <identifier>RecordJira_Latest_Comment_cField</identifier>
             </fieldInstance>
         </itemInstances>
         <itemInstances>
@@ -424,11 +300,11 @@
                     <name>uiBehavior</name>
                     <value>readonly</value>
                 </fieldInstanceProperties>
-                <fieldItem>Record.Retest_Notes__c</fieldItem>
-                <identifier>RecordRetest_Notes_cField</identifier>
+                <fieldItem>Record.Last_Triage_Run__c</fieldItem>
+                <identifier>RecordLast_Triage_Run_cField</identifier>
             </fieldInstance>
         </itemInstances>
-        <name>Facet-a45660fb-78ca-4f00-a028-ec6f02571b40</name>
+        <name>Facet-s2c2</name>
         <type>Facet</type>
     </flexiPageRegions>
     <flexiPageRegions>
@@ -436,23 +312,23 @@
             <componentInstance>
                 <componentInstanceProperties>
                     <name>body</name>
-                    <value>Facet-90fe78e6-c05e-4dba-880f-576eb0813cc0</value>
+                    <value>Facet-s2c1</value>
                 </componentInstanceProperties>
                 <componentName>flexipage:column</componentName>
-                <identifier>flexipage_column7</identifier>
+                <identifier>flexipage_column_s2c1</identifier>
             </componentInstance>
         </itemInstances>
         <itemInstances>
             <componentInstance>
                 <componentInstanceProperties>
                     <name>body</name>
-                    <value>Facet-a45660fb-78ca-4f00-a028-ec6f02571b40</value>
+                    <value>Facet-s2c2</value>
                 </componentInstanceProperties>
                 <componentName>flexipage:column</componentName>
-                <identifier>flexipage_column8</identifier>
+                <identifier>flexipage_column_s2c2</identifier>
             </componentInstance>
         </itemInstances>
-        <name>Facet-d3981527-cfff-44a5-887f-166c5b5f1012</name>
+        <name>Facet-s2</name>
         <type>Facet</type>
     </flexiPageRegions>
     <flexiPageRegions>
@@ -476,27 +352,7 @@
                 <identifier>RecordDays_Open_cField</identifier>
             </fieldInstance>
         </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldInstanceProperties>
-                    <name>uiBehavior</name>
-                    <value>readonly</value>
-                </fieldInstanceProperties>
-                <fieldItem>Record.Jira_Requested_At__c</fieldItem>
-                <identifier>RecordJira_Requested_At_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldInstanceProperties>
-                    <name>uiBehavior</name>
-                    <value>readonly</value>
-                </fieldInstanceProperties>
-                <fieldItem>Record.Triage_Requested_At__c</fieldItem>
-                <identifier>RecordTriage_Requested_At_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <name>Facet-e3d04039-e48e-4128-9ec7-e250a73107d1</name>
+        <name>Facet-s3c1</name>
         <type>Facet</type>
     </flexiPageRegions>
     <flexiPageRegions>
@@ -510,7 +366,7 @@
                 <identifier>RecordLastModifiedByIdField</identifier>
             </fieldInstance>
         </itemInstances>
-        <name>Facet-a26fb01c-9865-4caf-b36d-947044fe491f</name>
+        <name>Facet-s3c2</name>
         <type>Facet</type>
     </flexiPageRegions>
     <flexiPageRegions>
@@ -518,23 +374,23 @@
             <componentInstance>
                 <componentInstanceProperties>
                     <name>body</name>
-                    <value>Facet-e3d04039-e48e-4128-9ec7-e250a73107d1</value>
+                    <value>Facet-s3c1</value>
                 </componentInstanceProperties>
                 <componentName>flexipage:column</componentName>
-                <identifier>flexipage_column9</identifier>
+                <identifier>flexipage_column_s3c1</identifier>
             </componentInstance>
         </itemInstances>
         <itemInstances>
             <componentInstance>
                 <componentInstanceProperties>
                     <name>body</name>
-                    <value>Facet-a26fb01c-9865-4caf-b36d-947044fe491f</value>
+                    <value>Facet-s3c2</value>
                 </componentInstanceProperties>
                 <componentName>flexipage:column</componentName>
-                <identifier>flexipage_column10</identifier>
+                <identifier>flexipage_column_s3c2</identifier>
             </componentInstance>
         </itemInstances>
-        <name>Facet-c42ed176-3776-4a30-8e29-fda815f89fe1</name>
+        <name>Facet-s3</name>
         <type>Facet</type>
     </flexiPageRegions>
     <flexiPageRegions>
@@ -542,7 +398,7 @@
             <componentInstance>
                 <componentInstanceProperties>
                     <name>columns</name>
-                    <value>Facet-e30f4a97-190a-4c3b-9baf-0e1119e4645e</value>
+                    <value>Facet-s1</value>
                 </componentInstanceProperties>
                 <componentInstanceProperties>
                     <name>horizontalAlignment</name>
@@ -560,7 +416,7 @@
             <componentInstance>
                 <componentInstanceProperties>
                     <name>columns</name>
-                    <value>Facet-09bfbbf5-0af4-4f5c-add7-e692fc2ad3a9</value>
+                    <value>Facet-s2</value>
                 </componentInstanceProperties>
                 <componentInstanceProperties>
                     <name>horizontalAlignment</name>
@@ -568,7 +424,7 @@
                 </componentInstanceProperties>
                 <componentInstanceProperties>
                     <name>label</name>
-                    <value>Triage</value>
+                    <value>Kicksaw</value>
                 </componentInstanceProperties>
                 <componentName>flexipage:fieldSection</componentName>
                 <identifier>flexipage_fieldSection2</identifier>
@@ -578,61 +434,7 @@
             <componentInstance>
                 <componentInstanceProperties>
                     <name>columns</name>
-                    <value>Facet-1580a907-b621-46f3-b890-556732951a92</value>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>horizontalAlignment</name>
-                    <value>false</value>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>label</name>
-                    <value>Kicksaw decision</value>
-                </componentInstanceProperties>
-                <componentName>flexipage:fieldSection</componentName>
-                <identifier>flexipage_fieldSection3</identifier>
-            </componentInstance>
-        </itemInstances>
-        <itemInstances>
-            <componentInstance>
-                <componentInstanceProperties>
-                    <name>columns</name>
-                    <value>Facet-d3981527-cfff-44a5-887f-166c5b5f1012</value>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>horizontalAlignment</name>
-                    <value>false</value>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>label</name>
-                    <value>Jira</value>
-                </componentInstanceProperties>
-                <componentName>flexipage:fieldSection</componentName>
-                <identifier>flexipage_fieldSection4</identifier>
-                <visibilityRule>
-                    <booleanFilter>1 OR 2 OR 3</booleanFilter>
-                    <criteria>
-                        <leftValue>{!Record.Jira_Sync_Status__c}</leftValue>
-                        <operator>EQUAL</operator>
-                        <rightValue>Requested</rightValue>
-                    </criteria>
-                    <criteria>
-                        <leftValue>{!Record.Jira_Sync_Status__c}</leftValue>
-                        <operator>EQUAL</operator>
-                        <rightValue>Created</rightValue>
-                    </criteria>
-                    <criteria>
-                        <leftValue>{!Record.Jira_Sync_Status__c}</leftValue>
-                        <operator>EQUAL</operator>
-                        <rightValue>Failed</rightValue>
-                    </criteria>
-                </visibilityRule>
-            </componentInstance>
-        </itemInstances>
-        <itemInstances>
-            <componentInstance>
-                <componentInstanceProperties>
-                    <name>columns</name>
-                    <value>Facet-c42ed176-3776-4a30-8e29-fda815f89fe1</value>
+                    <value>Facet-s3</value>
                 </componentInstanceProperties>
                 <componentInstanceProperties>
                     <name>horizontalAlignment</name>
@@ -643,7 +445,7 @@
                     <value>System Information</value>
                 </componentInstanceProperties>
                 <componentName>flexipage:fieldSection</componentName>
-                <identifier>flexipage_fieldSection5</identifier>
+                <identifier>flexipage_fieldSection3</identifier>
             </componentInstance>
         </itemInstances>
         <itemInstances>
@@ -659,6 +461,14 @@
         <itemInstances>
             <componentInstance>
                 <componentInstanceProperties>
+                    <name>parentFieldApiName</name>
+                    <value>UAT_Feedback__c.Id</value>
+                </componentInstanceProperties>
+                <componentInstanceProperties>
+                    <name>relatedListApiName</name>
+                    <value>AttachedContentDocuments</value>
+                </componentInstanceProperties>
+                <componentInstanceProperties>
                     <name>relatedListComponentOverride</name>
                     <value>NONE</value>
                 </componentInstanceProperties>
@@ -670,8 +480,8 @@
                     <name>showActionBar</name>
                     <value>true</value>
                 </componentInstanceProperties>
-                <componentName>force:relatedListContainer</componentName>
-                <identifier>force_relatedListContainer</identifier>
+                <componentName>force:relatedListSingleContainer</componentName>
+                <identifier>force_relatedListSingleContainer</identifier>
             </componentInstance>
         </itemInstances>
         <name>relatedTabContent</name>
@@ -704,10 +514,10 @@
                 </componentInstanceProperties>
                 <componentInstanceProperties>
                     <name>title</name>
-                    <value>Standard.Tab.relatedLists</value>
+                    <value>Files</value>
                 </componentInstanceProperties>
                 <componentName>flexipage:tab</componentName>
-                <identifier>relatedListsTab</identifier>
+                <identifier>filesTab</identifier>
             </componentInstance>
         </itemInstances>
         <name>maintabs</name>

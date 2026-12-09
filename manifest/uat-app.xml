@@ -94,6 +94,7 @@
         <members>UAT_Feedback__c.Jira_Status__c</members>
         <members>UAT_Feedback__c.Jira_Sync_Status__c</members>
         <members>UAT_Feedback__c.Kicksaw_Determination__c</members>
+        <members>UAT_Feedback__c.Kicksaw_Notes__c</members>
         <members>UAT_Feedback__c.Kicksaw_Recommendation__c</members>
         <members>UAT_Feedback__c.Last_Triage_Run__c</members>
         <members>UAT_Feedback__c.Needed_for_Go_Live__c</members>

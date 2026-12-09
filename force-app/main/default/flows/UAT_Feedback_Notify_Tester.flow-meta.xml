@@ -175,8 +175,20 @@
             <label>Yes</label>
         </rules>
     </decisions>
-    <description>Notifies the tester (Submitted By, else Created By) when Kicksaw moves an item to Needs More Info or Ready for Retest, or closes it as Resolved for any reason. A tester who closes their own item from Ready for Retest (Retest Result: it works now) gets no notice. The email carries the Final Resolution text. Channel (App, Email or Both) comes from Kicksaw_UAT_Setting__mdt.Default (blank = App).</description>
+    <description>Notifies the tester (Submitted By, else Created By) when the item moves to Needs More Info, Ready for Retest or Resolved (app 0.13.0). The email carries Kicksaw Notes, and the Final Resolution when Resolved. Channel (App, Email or Both) comes from Kicksaw_UAT_Setting__mdt.Default (blank = App).</description>
     <environments>Default</environments>
+    <formulas>
+        <description>The Final Resolution for the email, only when the item is Resolved.</description>
+        <name>fxFinalHtml</name>
+        <dataType>String</dataType>
+        <expression>IF(AND(ISPICKVAL({!$Record.Status__c}, &quot;Resolved&quot;), LEN({!$Record.Resolution__c}) &gt; 0), &quot;&lt;p&gt;&lt;b&gt;Final Resolution&lt;/b&gt;&lt;/p&gt;&quot; &amp; {!$Record.Resolution__c}, &quot;&quot;)</expression>
+    </formulas>
+    <formulas>
+        <description>Kicksaw Notes as HTML for the email (escaped; line breaks kept with white-space: pre-wrap); blank when there are none.</description>
+        <name>fxNotesHtml</name>
+        <dataType>String</dataType>
+        <expression>IF(ISBLANK({!$Record.Kicksaw_Notes__c}), &quot;&quot;, &quot;&lt;p&gt;&lt;b&gt;&quot; &amp; IF({!fxIsNeedsInfo}, &quot;Our question&quot;, &quot;Kicksaw Notes&quot;) &amp; &quot;&lt;/b&gt;&lt;/p&gt;&lt;p style=&apos;white-space:pre-wrap&apos;&gt;&quot; &amp; SUBSTITUTE(SUBSTITUTE(SUBSTITUTE({!$Record.Kicksaw_Notes__c}, &quot;&amp;&quot;, &quot;&amp;amp;&quot;), &quot;&lt;&quot;, &quot;&amp;lt;&quot;), &quot;&gt;&quot;, &quot;&amp;gt;&quot;) &amp; &quot;&lt;/p&gt;&quot;)</expression>
+    </formulas>
     <formulas>
         <description>The tester&apos;s summary (Description), cut to 150 characters for the email.</description>
         <name>fxSummary</name>
@@ -184,28 +196,22 @@
         <expression>IF(LEN({!$Record.Description__c}) &gt; 150, LEFT({!$Record.Description__c}, 147) &amp; &quot;...&quot;, {!$Record.Description__c})</expression>
     </formulas>
     <formulas>
-        <description>First line of the email. Same as fxBody, but points to the text below, since the email carries the Final Resolution.</description>
+        <description>First line of the email.</description>
         <name>fxEmailLead</name>
         <dataType>String</dataType>
-        <expression>IF({!fxIsNeedsInfo}, &quot;We need more information before we can decide this item. Our question is below. To answer, open the item, click Edit and add the details to your report.&quot;, IF({!fxStatus} = &quot;Ready for Retest&quot;, &quot;A fix is ready for you to retest. Try the same steps again, then click Retest Result on the item and tell us what you found.&quot;, IF({!fxStatus} = &quot;Resolved&quot;, &quot;We closed this item. Our notes are below.&quot;, &quot;We closed this item as &quot; &amp; {!fxStatus} &amp; &quot;. Our notes are below.&quot;)))</expression>
+        <expression>IF({!fxIsNeedsInfo}, &quot;We need more information before we can decide this item. Our question is below. To answer, open the item, click Edit and add the details to your report.&quot;, IF(ISPICKVAL({!$Record.Status__c}, &quot;Ready for Retest&quot;), &quot;A fix is ready for you to retest. Try the same steps again. If it works, there is nothing more to do: we will close the item. If it is still wrong, log a new UAT Feedback item and mention &quot; &amp; {!$Record.Name} &amp; &quot;.&quot;, IF({!fxStatus} = &quot;Resolved&quot;, &quot;We closed this item. Our notes are below.&quot;, &quot;We closed this item as &quot; &amp; {!fxStatus} &amp; &quot;. Our notes are below.&quot;)))</expression>
     </formulas>
     <formulas>
-        <description>The short message, used for the bell notice and as the first line of the email.</description>
+        <description>The short message, used for the bell notice.</description>
         <name>fxBody</name>
         <dataType>String</dataType>
-        <expression>IF({!fxIsNeedsInfo}, &quot;We need more information before we can decide this item. Our question is in Final Resolution. To answer, open the item, click Edit and add the details to your report.&quot;, IF({!fxStatus} = &quot;Ready for Retest&quot;, &quot;A fix is ready for you to retest. Try the same steps again, then click Retest Result on the item and tell us what you found.&quot;, IF({!fxStatus} = &quot;Resolved&quot;, &quot;We closed this item. Our notes are in Final Resolution.&quot;, &quot;We closed this item as &quot; &amp; {!fxStatus} &amp; &quot;. Our notes are in Final Resolution.&quot;)))</expression>
+        <expression>IF({!fxIsNeedsInfo}, &quot;We need more information before we can decide this item. Our question is in Kicksaw Notes. To answer, open the item, click Edit and add the details to your report.&quot;, IF(ISPICKVAL({!$Record.Status__c}, &quot;Ready for Retest&quot;), &quot;A fix is ready for you to retest. Try the same steps again. If it works, there is nothing more to do: we will close the item. If it is still wrong, log a new UAT Feedback item and mention &quot; &amp; {!$Record.Name} &amp; &quot;.&quot;, IF({!fxStatus} = &quot;Resolved&quot;, &quot;We closed this item. Our notes are in Kicksaw Notes.&quot;, &quot;We closed this item as &quot; &amp; {!fxStatus} &amp; &quot;. Our notes are in Kicksaw Notes.&quot;)))</expression>
     </formulas>
     <formulas>
-        <description>Heading above the Final Resolution text in the email; blank when there is no text.</description>
-        <name>fxResolutionHeading</name>
-        <dataType>String</dataType>
-        <expression>IF(LEN({!$Record.Resolution__c}) = 0, &quot;&quot;, IF({!fxIsNeedsInfo}, &quot;Our question&quot;, &quot;Final Resolution&quot;))</expression>
-    </formulas>
-    <formulas>
-        <description>True when the item was just sent back to the tester: Status changed to Needs More Info (0.11.0 and later), or the older Needs Info determination was just set.</description>
+        <description>True when the item just moved to Needs More Info (the trigger only runs on a status change).</description>
         <name>fxIsNeedsInfo</name>
         <dataType>Boolean</dataType>
-        <expression>OR(AND(TEXT({!$Record.Status__c}) = &quot;Needs More Info&quot;, TEXT({!$Record__Prior.Status__c}) &lt;&gt; &quot;Needs More Info&quot;), AND(TEXT({!$Record.Kicksaw_Determination__c}) = &quot;Needs Info&quot;, TEXT({!$Record__Prior.Kicksaw_Determination__c}) &lt;&gt; &quot;Needs Info&quot;))</expression>
+        <expression>ISPICKVAL({!$Record.Status__c}, &quot;Needs More Info&quot;)</expression>
     </formulas>
     <formulas>
         <name>fxRecipient</name>
@@ -317,17 +323,17 @@
         <connector>
             <targetReference>Get_Setting</targetReference>
         </connector>
-        <filterFormula>OR(AND(ISCHANGED({!$Record.Kicksaw_Determination__c}), ISPICKVAL({!$Record.Kicksaw_Determination__c}, &quot;Needs Info&quot;)), AND(ISCHANGED({!$Record.Status__c}), OR(ISPICKVAL({!$Record.Status__c}, &quot;Needs More Info&quot;), ISPICKVAL({!$Record.Status__c}, &quot;Ready for Retest&quot;), AND(ISPICKVAL({!$Record.Status__c}, &quot;Resolved&quot;), NOT(AND(ISPICKVAL({!$Record__Prior.Status__c}, &quot;Ready for Retest&quot;), {!$Record.LastModifiedById} = IF(ISBLANK({!$Record.SubmittedBy__c}), {!$Record.CreatedById}, {!$Record.SubmittedBy__c})))))))</filterFormula>
+        <filterFormula>AND(ISCHANGED({!$Record.Status__c}), OR(ISPICKVAL({!$Record.Status__c}, &quot;Needs More Info&quot;), ISPICKVAL({!$Record.Status__c}, &quot;Ready for Retest&quot;), ISPICKVAL({!$Record.Status__c}, &quot;Resolved&quot;)))</filterFormula>
         <object>UAT_Feedback__c</object>
         <recordTriggerType>Update</recordTriggerType>
         <triggerType>RecordAfterSave</triggerType>
     </start>
     <status>Active</status>
     <textTemplates>
-        <description>The email to the tester: the short message, the item, the Final Resolution text (or the question) and a link to the item.</description>
+        <description>The email to the tester: the short message, the item, Kicksaw Notes (or the question), the Final Resolution when Resolved, and a link to the item.</description>
         <name>ttEmailBody</name>
         <isViewedAsPlainText>false</isViewedAsPlainText>
-        <text>&lt;p&gt;{!fxEmailLead}&lt;/p&gt;&lt;p&gt;&lt;b&gt;Your item:&lt;/b&gt; {!$Record.Name}, {!fxSummary}&lt;/p&gt;&lt;p&gt;&lt;b&gt;{!fxResolutionHeading}&lt;/b&gt;&lt;/p&gt;{!$Record.Resolution__c}&lt;p&gt;&lt;a href=&quot;{!fxRecordLink}&quot;&gt;Open {!$Record.Name} in Salesforce&lt;/a&gt;&lt;/p&gt;</text>
+        <text>&lt;p&gt;{!fxEmailLead}&lt;/p&gt;&lt;p&gt;&lt;b&gt;Your item:&lt;/b&gt; {!$Record.Name}, {!fxSummary}&lt;/p&gt;{!fxNotesHtml}{!fxFinalHtml}&lt;p&gt;&lt;a href=&quot;{!fxRecordLink}&quot;&gt;Open {!$Record.Name} in Salesforce&lt;/a&gt;&lt;/p&gt;</text>
     </textTemplates>
     <variables>
         <name>varNotificationFailed</name>

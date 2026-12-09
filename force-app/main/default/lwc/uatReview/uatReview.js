@@ -5,53 +5,37 @@ import STORY_URL from '@salesforce/schema/UAT_Story__c.Jira_URL__c';
 import { NavigationMixin } from 'lightning/navigation';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import getQueue from '@salesforce/apex/UatReviewController.getQueue';
-import getCounts from '@salesforce/apex/UatReviewController.getCounts';
-import decide from '@salesforce/apex/UatReviewController.decide';
-import askClient from '@salesforce/apex/UatReviewController.askClient';
+import saveDecision from '@salesforce/apex/UatReviewController.saveDecision';
 
-// Kicksaw UAT App v2 (layout from the UAT Review Redesign mockup, app 0.12.0). Review UAT feedback one item at a
-// time: see what the tester reported and what triage proposes, then decide it in three steps (what should happen,
-// the note, save). No drafts and no "mark all": the Save button saves everything on the card, finishes the item and
-// opens the next one.
-//
-// Moving between items:
-//   ← Previous Item  previous item still to review, nothing saved
-//   Skip for Now (S) next item, nothing saved; the item stays in To Review
-//   Queue boxes / Up Next links jump to an item (not while the card has unsaved edits)
-//   Mouse wheel over the header, queue or item header: previous / next item, like Skip (Ben, Nov 13)
-const DECISIONS = [
-    { value: 'Bug', label: 'Bug', action: 'jira', group: 0 },
-    { value: 'Enhancement', label: 'Enhancement', action: 'jira', group: 0 },
-    { value: 'Training', label: 'Training', action: 'resolve', group: 1 },
-    { value: 'Not a Bug', label: 'Not a Bug', action: 'resolve', group: 1 },
-    { value: 'Duplicate', label: 'Duplicate', action: 'resolve', group: 1 },
-    { value: "Won't Do", label: "Won't Do", action: 'resolve', group: 1 },
-    { value: 'Needs Info', label: 'Needs More Info', action: 'needsInfo', group: 2 },
-    { value: 'Client Decision', label: 'Client Decision', action: 'client', group: 3 }
-];
-const GROUPS = [
-    { title: 'Send to Jira', hint: 'creates a ticket' },
-    { title: 'Close Without Jira', hint: 'the tester is emailed your notes' },
-    { title: 'Ask the Tester', hint: 'moves to Needs More Info' },
-    { title: 'Ask the Client', hint: 'moves to Waiting on Client Decision' }
-];
-// A determination saved with the old Next button (before 0.12.0) still preselects its decision.
-const SAVED_DECISIONS = ['Bug', 'Enhancement', 'Training', 'Not a Bug'];
+// Kicksaw UAT App v2, UAT Review (app 0.13.0, from the UAT Review Redesign mockup as Ian changed it on Dec 8 2026).
+// One item at a time. The reviewer follows three steps inside the item's panel:
+//   1. Set UAT Fields: Type, Severity, Needs Jira Ticket and the status on the path (triage's pick is marked
+//      Suggested). Kicksaw Recommendation shows for Waiting on Client Decision, Original Item for a Duplicate.
+//   2. Notes: Kicksaw Notes (emailed to the tester at Needs More Info, Ready for Retest and Resolved), and the Final
+//      Resolution when closing.
+//   3. Save: one button saves everything and opens the next item still to review.
+// Only Needs Jira Ticket asks for a Jira ticket; the status never does. Previous Item and Skip for Now move without
+// saving. The mouse wheel over the banner, queue or item header flips items, like Skip (Ben, Nov 13).
+const TYPES = ['Bug', 'Enhancement', 'Training', 'Duplicate'];
 const SEVERITIES = ['Blocker', 'High', 'Medium', 'Low'];
 const RECOMMENDATIONS = ['Do Now', 'Later Phase', 'Not Recommended'];
-const SIZES = [
-    { value: 'Small', title: 'About a day or less' },
-    { value: 'Medium', title: 'A few days' },
-    { value: 'Large', title: 'A week or more' }
-];
 const PATH = ['New', 'Needs More Info', 'In Progress', 'Waiting on Client Decision', 'Ready for Retest', 'Resolved'];
-const EDITABLE_TAGS = ['TEXTAREA', 'INPUT', 'SELECT', 'LIGHTNING-RECORD-PICKER', 'LIGHTNING-TEXTAREA', 'LIGHTNING-INPUT', 'LIGHTNING-COMBOBOX'];
-const WHEEL_QUIET_MS = 350; // a wheel "flick" ends after this long without wheel events
+// Triage's "Proposed: <classification>" line, read as the status and Type to suggest.
+const SUGGESTIONS = [
+    { match: 'needs', status: 'Needs More Info' },
+    { match: 'bug', status: 'In Progress', type: 'Bug' },
+    { match: 'enhancement', status: 'Waiting on Client Decision', type: 'Enhancement' },
+    { match: 'training', status: 'Resolved', type: 'Training' },
+    { match: 'not a bug', status: 'Resolved' },
+    { match: 'duplicate', status: 'Resolved', type: 'Duplicate' },
+    { match: "won't do", status: 'Resolved' }
+];
+const EDITABLE_TAGS = ['TEXTAREA', 'INPUT', 'SELECT', 'LIGHTNING-RECORD-PICKER'];
+const WHEEL_QUIET_MS = 350;
 const SMALL_SCREEN_PX = 768;
 const BOTTOM_RESERVE_PX = 52; // room for an app utility bar under the page
 
 export default class UatReview extends NavigationMixin(LightningElement) {
-    view = 'review';
     items = [];
     index = 0;
     loading = true;
@@ -59,21 +43,23 @@ export default class UatReview extends NavigationMixin(LightningElement) {
     actionError;
     navNotice;
     saving = false;
-    outcomes = {}; // item id -> 'jira' | 'resolve' | 'needsInfo' | 'client'
-    counts = {};
+    saved = {}; // item id -> status it was saved with
     rootStyle = '';
 
-    decision;
-    proposal = '';
-    note = '';
+    status;
+    type;
     severity;
-    recommendation;
-    roughSize;
+    needsJira = false;
+    recommendation = '';
     duplicateOf;
+    notes = '';
+    finalResolution = '';
+    proposal = '';
     pickedStoryId;
     pickedStoryName;
     pickedStoryUrl;
     showStoryPicker = false;
+    touched = false;
 
     wheelLocked = false;
     wheelTimer;
@@ -140,62 +126,36 @@ export default class UatReview extends NavigationMixin(LightningElement) {
         this.loading = true;
         this.error = undefined;
         try {
-            const [rows, counts] = await Promise.all([getQueue({ view: this.view }), getCounts()]);
-            this.items = rows.map((i) => ({ ...i }));
-            this.counts = counts || {};
+            this.items = (await getQueue({ view: 'review' })).map((i) => ({ ...i }));
             this.index = 0;
-            this.outcomes = {};
+            this.saved = {};
             this.resetCard();
         } catch (e) {
             this.error = this.errorText(e);
         } finally {
             this.loading = false;
-            this.focusCard();
-        }
-    }
-
-    async refreshCounts() {
-        try {
-            this.counts = (await getCounts()) || {};
-        } catch (e) {
-            // The tab counts are a convenience; a failed refresh leaves the last ones.
         }
     }
 
     // ---------- derived state ----------
     get total() { return this.items.length; }
     get hasItems() { return this.total > 0 && !this.loading; }
-    get doneCount() { return Object.keys(this.outcomes).length; }
+    get doneCount() { return Object.keys(this.saved).length; }
     get remaining() { return this.total - this.doneCount; }
     get position() { return Math.min(this.index + 1, this.total); }
     get current() { return this.items[this.index]; }
-    isDone(item) { return !!(item && this.outcomes[item.id]); }
+    isDone(item) { return !!(item && this.saved[item.id]); }
     get allDone() { return !this.loading && !this.error && (!this.total || this.remaining === 0 || !this.current); }
     get doneText() {
-        if (!this.total) {
-            return this.isReviewView ? 'Nothing is waiting for a Kicksaw decision.' : 'No items are waiting on the tester.';
-        }
-        return `${this.doneCount} decided in this session. Refresh to pick up new items.`;
+        return this.total ? `${this.doneCount} saved in this session. Refresh to pick up new items.` : 'Nothing is waiting for a Kicksaw decision.';
     }
-    get isReviewView() { return this.view === 'review'; }
-    get isNeedsInfoView() { return this.view === 'needsInfo'; }
-    get reviewTabLabel() { return this.tabLabel('To Review', 'review'); }
-    get needsInfoTabLabel() { return this.tabLabel('Needs Info', 'needsInfo'); }
-    tabLabel(text, key) {
-        const n = this.counts[key];
-        return n === undefined || n === null ? text : `${text} (${n})`;
-    }
-    get reviewTabClass() { return 'ur-tab' + (this.isReviewView ? ' ur-tab-on' : ''); }
-    get needsInfoTabClass() { return 'ur-tab' + (this.isNeedsInfoView ? ' ur-tab-on' : ''); }
-    get showFooter() { return this.hasItems && !this.error && this.remaining > 0; }
-    get backDisabled() { return this.saving || this.prevIndex(this.index) < 0; }
+    get backDisabled() { return this.saving || !this.current || this.prevIndex(this.index) < 0; }
+    get skipDisabled() { return this.saving || !this.current || this.remaining < 2; }
     get currentUrl() { return this.current ? `/lightning/r/UAT_Feedback__c/${this.current.id}/view` : '#'; }
     get capturedUrl() {
         const id = this.current && this.current.recordId;
         return id && /^[a-zA-Z0-9]{15,18}$/.test(id) ? `/lightning/r/${id}/view` : null;
     }
-    get typeText() { return (this.current && this.current.type) || 'Not Set'; }
-    get severityText() { return this.severity || 'Not Set'; }
     get submittedByText() { return (this.current && this.current.submittedBy) || 'Unknown'; }
     get submittedText() {
         const d = this.current && this.current.createdDate;
@@ -203,12 +163,9 @@ export default class UatReview extends NavigationMixin(LightningElement) {
     }
     get storyName() { return this.pickedStoryName || (this.current && this.current.storyName); }
     get storyUrl() { return this.pickedStoryId ? this.pickedStoryUrl : this.current && this.current.storyUrl; }
-    get storyIsSuggested() { return !this.pickedStoryId && this.current && this.current.storySuggested; }
     get hasStory() { return !!(this.pickedStoryId || (this.current && this.current.storyId)); }
     get storyToggleLabel() { return this.showStoryPicker ? 'Cancel' : this.hasStory ? 'Change' : 'Pick Story'; }
-    get notTriaged() { return !(this.current && (this.current.proposal || this.current.reasoning || this.current.repro)); }
-    get showAsked() { return !!(this.current && this.current.resolution && this.currentStatus === 'Needs More Info'); }
-    get currentStatus() { return (this.current && this.current.status) || 'New'; }
+    get notTriaged() { return !(this.current && (this.current.proposal || this.current.repro)); }
 
     // ---------- queue ----------
     get queueBoxes() {
@@ -225,241 +182,125 @@ export default class UatReview extends NavigationMixin(LightningElement) {
             };
         });
     }
-    get upNext() {
-        const out = [];
-        for (let i = this.index + 1; i < this.total && out.length < 3; i++) {
-            if (!this.isDone(this.items[i])) out.push({ id: this.items[i].id, name: this.items[i].name, index: i });
-        }
-        return out;
-    }
-    get hasUpNext() { return this.upNext.length > 0; }
 
-    // ---------- status path, styled like the record page's ----------
+    // ---------- suggestion from triage ----------
+    get suggestion() {
+        const c = this.current;
+        const m = /Proposed:\s*([A-Za-z' ]+)/i.exec((c && c.proposal) || '');
+        const guess = m ? m[1].trim().toLowerCase() : '';
+        return guess ? SUGGESTIONS.find((s) => guess.startsWith(s.match)) : undefined;
+    }
+
+    // ---------- step 1 ----------
+    get typeOptions() { return TYPES.map((value) => ({ value, selected: value === this.type })); }
+    get severityOptions() { return SEVERITIES.map((value) => ({ value, selected: value === this.severity })); }
+    get recommendationOptions() {
+        return [{ value: '', label: 'Pick one', selected: !this.recommendation }]
+            .concat(RECOMMENDATIONS.map((value) => ({ value, label: value, selected: value === this.recommendation })));
+    }
     get pathSteps() {
-        const status = this.currentStatus;
-        const at = Math.max(PATH.indexOf(status), 0);
-        return PATH.map((label, i) => {
-            const done = i < at;
-            const cur = i === at;
+        const suggested = this.suggestion && this.suggestion.status;
+        return PATH.map((label) => {
+            const on = label === this.status;
             return {
                 label,
-                text: done ? '✓' : label,
-                title: label + (done ? ' (passed)' : cur ? ' (current)' : ''),
-                current: cur ? 'step' : 'false',
-                cls: 'ur-step-chev' + (done ? ' ur-chev-done' : cur ? ' ur-chev-cur' : '')
+                checked: on ? 'true' : 'false',
+                suggested: label === suggested,
+                title: label + (label === this.currentStatus ? ' (where it is now)' : '') + (label === suggested ? ' (suggested by triage)' : ''),
+                cls: 'ur-chev' + (on ? ' ur-chev-on' : '')
             };
         });
     }
-    get statusNow() {
-        const c = this.current;
-        if (!c) return '';
-        const suggested = this.suggestedDecision;
-        const suggestion = suggested ? ` Triage suggests ${this.decisionLabel(suggested)}.` : ' Not triaged yet.';
-        if (this.currentStatus === 'Needs More Info') {
-            return 'Needs More Info. We asked the tester a question; when they edit the item, it comes back to To Review.' + suggestion;
-        }
-        if (c.determination === 'Needs Info') {
-            return 'New, sent back to the tester before app 0.12.0 (Needs Info).' + suggestion;
-        }
-        return `New. Waiting for your decision.${suggestion}`;
+    get currentStatus() { return (this.current && this.current.status) || 'New'; }
+    get isClient() { return this.status === 'Waiting on Client Decision'; }
+    get isResolved() { return this.status === 'Resolved'; }
+    get isDuplicate() { return this.type === 'Duplicate'; }
+    get jiraLocked() { return this.saving; }
+    get emails() { return ['Needs More Info', 'Ready for Retest', 'Resolved'].includes(this.status); }
+
+    // ---------- step 2 ----------
+    get notesHelp() {
+        if (this.status === 'Needs More Info') return 'Your question for the tester. It is emailed to them, and they answer by editing the item.';
+        if (this.emails) return 'Optional. Emailed to the tester with this status. Short and clear: what we found, what we did, what they should do.';
+        return 'Optional. Saved on the item. The tester is emailed only at Needs More Info, Ready for Retest and Resolved.';
     }
 
-    // ---------- decision ----------
-    get suggestedDecision() {
-        const c = this.current;
-        if (!c) return undefined;
-        const m = /Proposed:\s*([A-Za-z' ]+)/i.exec(c.proposal || '');
-        const guess = m ? m[1].trim().toLowerCase() : '';
-        if (!guess) return undefined;
-        if (guess.startsWith('needs')) return 'Needs Info';
-        const hit = DECISIONS.find((d) => guess.startsWith(d.value.toLowerCase()));
-        return hit ? hit.value : undefined;
-    }
-    decisionLabel(value) {
-        const d = DECISIONS.find((x) => x.value === value);
-        return d ? d.label : value;
-    }
-    get decisionGroups() {
-        const suggested = this.suggestedDecision;
-        return GROUPS.map((g, gi) => ({
-            title: g.title,
-            hint: g.hint,
-            items: DECISIONS.filter((d) => d.group === gi).map((d) => {
-                const on = d.value === this.decision;
-                return {
-                    value: d.value,
-                    label: d.label,
-                    pressed: on ? 'true' : 'false',
-                    suggested: d.value === suggested,
-                    cls: 'ur-chip' + (on ? ' ur-chip-on' : '')
-                };
-            })
-        }));
-    }
-    get severityOptions() {
-        return SEVERITIES.map((value) => ({
-            value,
-            pressed: value === this.severity ? 'true' : 'false',
-            cls: 'ur-chip ur-chip-sm ur-sev-' + value.toLowerCase() + (value === this.severity ? ' ur-chip-dark' : '')
-        }));
-    }
-    get recommendationOptions() {
-        return RECOMMENDATIONS.map((value) => ({
-            value,
-            pressed: value === this.recommendation ? 'true' : 'false',
-            cls: 'ur-chip ur-chip-sm' + (value === this.recommendation ? ' ur-chip-on' : '')
-        }));
-    }
-    get sizeOptions() {
-        return SIZES.map((s) => ({
-            value: s.value,
-            title: s.title,
-            pressed: s.value === this.roughSize ? 'true' : 'false',
-            cls: 'ur-chip ur-chip-sm' + (s.value === this.roughSize ? ' ur-chip-on' : '')
-        }));
-    }
-    get decisionDef() { return DECISIONS.find((d) => d.value === this.decision); }
-    get action() { return this.decisionDef && this.decisionDef.action; }
-    get isJira() { return this.action === 'jira'; }
-    get isClient() { return this.action === 'client'; }
-    get isDuplicate() { return this.decision === 'Duplicate'; }
-    get proposalLabel() {
-        return this.isClient ? 'Proposed Resolution (the reason for our recommendation)' : 'Proposed Resolution (Edit Before Sending to Jira)';
-    }
-    get stepTwoLabel() {
-        if (this.action === 'needsInfo') return 'Question & Notes for the Tester';
-        if (this.isClient) return 'Recommendation for the Client';
-        return 'Final Resolution & Notes';
-    }
-    get noteHelp() {
-        return this.action === 'needsInfo'
-            ? 'Ask what you need and add any notes. The tester is emailed all of it and answers by editing the item.'
-            : 'Explain the outcome and add any notes. The tester is emailed everything you write here.';
-    }
-    get notePlaceholder() {
-        return this.action === 'needsInfo' ? 'e.g. Which inquiry were you on, and what did you click?' : 'e.g. This works as designed: …';
-    }
+    // ---------- step 3 ----------
     get blockReason() {
-        const d = this.decisionDef;
-        if (!d) return '';
-        if (d.value === 'Bug' && !this.hasStory) return 'Pick the tested story first: a bug\'s Jira ticket hangs off its story.';
-        if (d.action === 'needsInfo' && !this.note.trim()) return 'Write your question for the tester first.';
-        if (d.action === 'resolve' && !this.note.trim()) return 'Write the Final Resolution for the tester first.';
-        if (this.isDuplicate && !this.duplicateOf) return 'Pick the original item first.';
-        if (this.isClient && !this.recommendation) return 'Pick Kicksaw\'s recommendation first.';
-        if (this.isClient && !this.roughSize) return 'Pick a rough size first.';
-        if (this.isClient && !this.proposal.trim()) return 'Write the reason in Proposed Resolution first.';
+        if (!this.current) return '';
+        if (this.status === 'New' && !this.needsJira) return 'Pick a status, or tick Needs Jira Ticket.';
+        if (this.needsJira && !['Bug', 'Enhancement'].includes(this.type)) return 'A Jira ticket needs Type set to Bug or Enhancement.';
+        if (this.needsJira && this.type === 'Bug' && !this.hasStory) return 'Pick the Jira story first: a bug\'s ticket hangs off its story.';
+        if (this.isDuplicate && !this.duplicateOf) return 'Pick the original item.';
+        if (this.isClient && !this.recommendation) return 'Pick the Kicksaw Recommendation.';
+        if (this.status === 'Needs More Info' && !this.notes.trim()) return 'Write your question for the tester in Kicksaw Notes.';
+        if (this.isResolved && !this.finalResolution.trim()) return 'Write the Final Resolution.';
         return '';
     }
     get whatHappens() {
-        const d = this.decisionDef;
-        if (!d) return 'Pick what should happen in step 1.';
-        if (d.action === 'jira') {
-            return `Saves your edits and creates a ${d.value} ticket in Jira${this.hasStory ? ', linked to the tested story,' : ''} with the Proposed Resolution. Status moves to In Progress.`;
+        const parts = ['Saves the fields'];
+        if (this.needsJira) {
+            parts.push(this.type === 'Bug' ? 'the next run creates a Bug sub-task under the Jira story' : 'the next run creates a story in the Future Phase sprint in Jira');
         }
-        if (d.action === 'needsInfo') return 'Saves your edits, moves the item to Needs More Info and emails your question to the tester.';
-        if (d.action === 'client') {
-            return 'Saves your edits, the recommendation and the size, and moves the item to Waiting on Client Decision. It is listed on UAT - Waiting on Client for the decision owner.';
-        }
-        if (this.isDuplicate) return 'Saves your edits and closes the item as a duplicate of the original. The tester is emailed your notes.';
-        return `Saves your edits and closes the item as ${d.label} without a Jira ticket. The tester is emailed your notes.`;
+        if (this.status && this.status !== 'New') parts.push(`the item moves to ${this.status}`);
+        if (this.isClient) parts.push('it is listed on UAT - Waiting on Client');
+        let tail;
+        if (this.status === 'Needs More Info') tail = 'The tester is emailed your question.';
+        else if (this.status === 'Ready for Retest') tail = 'The tester is emailed to retest, with your Kicksaw Notes.';
+        else if (this.isResolved) tail = 'The tester is emailed your Kicksaw Notes and the Final Resolution.';
+        else tail = 'The tester isn\'t emailed.';
+        return `${parts.join(', ')}. ${tail}`;
     }
-    get primaryLabel() {
-        const d = this.decisionDef;
-        if (this.saving) return 'Saving…';
-        if (!d) return 'Pick a Decision';
-        if (d.action === 'jira') return 'Create Jira Ticket & Go to Next Item';
-        if (d.action === 'needsInfo') return 'Send to Tester & Go to Next Item';
-        if (d.action === 'client') return 'Send to Client & Go to Next Item';
-        return `Close as ${d.label} & Go to Next Item`;
-    }
-    get primaryDisabled() { return !this.decisionDef || this.saving || !!this.blockReason; }
-    get primaryClass() { return 'ur-btn ur-primary'; }
+    get saveLabel() { return this.saving ? 'Saving…' : 'Save & Go to Next Item'; }
+    get saveDisabled() { return this.saving || !!this.blockReason; }
 
-    // ---------- session tally ----------
-    get tally() {
-        const n = (a) => Object.values(this.outcomes).filter((x) => x === a).length;
-        return [
-            { label: 'Sent to Jira', value: n('jira') },
-            { label: 'Closed Without Jira', value: n('resolve') },
-            { label: 'Sent Back to Tester', value: n('needsInfo') },
-            { label: 'Sent to Client', value: n('client') },
-            { label: 'Still to Review', value: this.remaining }
-        ];
-    }
-
-    // What the reviewer changed on this card.
-    get changes() {
-        const c = this.current;
-        if (!c) return {};
-        const out = {};
-        if (this.pickedStoryId && this.pickedStoryId !== c.storyId) out.storyId = this.pickedStoryId;
-        if (this.proposal !== (c.proposal || '')) out.proposal = this.proposal;
-        if (this.severity && this.severity !== c.severity) out.severity = this.severity;
-        return out;
-    }
+    // What the reviewer changed (for warnings when moving away).
     get hasUnsavedWork() {
-        return Object.keys(this.changes).length > 0 || !!this.note.trim() || !!this.recommendation || !!this.roughSize || !!this.duplicateOf;
+        const c = this.current;
+        if (!c) return false;
+        return this.touched || !!this.pickedStoryId || this.proposal !== (c.proposal || '');
     }
 
     // ---------- card state ----------
     resetCard() {
         const c = this.current;
+        const s = this.suggestion;
         this.actionError = undefined;
         this.navNotice = undefined;
-        this.note = '';
-        this.duplicateOf = undefined;
-        this.recommendation = (c && c.recommendation) || undefined;
-        this.roughSize = (c && c.roughSize) || undefined;
+        this.status = (s && s.status) || this.currentStatus;
+        this.type = (s && s.type) || (c && TYPES.includes(c.type) ? c.type : 'Bug');
+        this.severity = (c && c.severity) || 'Medium';
+        this.needsJira = false;
+        this.recommendation = (c && c.recommendation) || '';
+        this.duplicateOf = c && c.duplicateOf;
+        this.notes = (c && c.notes) || '';
+        this.finalResolution = '';
+        this.proposal = (c && c.proposal) || '';
         this.pickedStoryId = undefined;
         this.pickedStoryName = undefined;
         this.pickedStoryUrl = undefined;
         this.showStoryPicker = false;
-        this.proposal = (c && c.proposal) || '';
-        this.severity = c && c.severity;
-        this.decision = this.startingDecision(c);
+        this.touched = false;
     }
 
-    // A determination saved with the old Next wins; otherwise preselect what triage proposed.
-    startingDecision(c) {
-        if (!c) return undefined;
-        if (c.determination && SAVED_DECISIONS.includes(c.determination)) return c.determination;
-        return this.suggestedDecision;
-    }
-
-    handleProposal(e) {
-        this.proposal = e.target.value;
-        this.autoGrow(e.target);
-    }
-    handleNote(e) {
-        this.note = e.target.value;
-        this.autoGrow(e.target);
-    }
-    handleDuplicateOf(e) { this.duplicateOf = e.detail.recordId; }
+    handleStatus(e) { this.status = e.currentTarget.dataset.value; this.touched = true; this.actionError = undefined; }
+    handleType(e) { this.type = e.target.value; this.touched = true; }
+    handleSeverity(e) { this.severity = e.target.value; this.touched = true; }
+    handleJira(e) { this.needsJira = e.target.checked; this.touched = true; }
+    handleRecommendation(e) { this.recommendation = e.target.value; this.touched = true; }
+    handleDuplicateOf(e) { this.duplicateOf = e.detail.recordId; this.touched = true; }
+    handleNotes(e) { this.notes = e.target.value; this.touched = true; this.autoGrow(e.target); }
+    handleFinal(e) { this.finalResolution = e.target.value; this.touched = true; this.autoGrow(e.target); }
+    handleProposal(e) { this.proposal = e.target.value; this.autoGrow(e.target); }
     handleToggleStory() { this.showStoryPicker = !this.showStoryPicker; }
     handleStoryPick(e) {
         this.pickedStoryId = e.detail.recordId;
         this.pickedStoryName = this.pickedStoryId ? 'Loading…' : undefined;
         if (this.pickedStoryId) this.showStoryPicker = false;
     }
-    handleDecision(e) {
-        this.decision = e.currentTarget.dataset.value;
-        this.actionError = undefined;
-    }
-    handleSeverity(e) { this.severity = e.currentTarget.dataset.value; }
-    handleRecommendation(e) { this.recommendation = e.currentTarget.dataset.value; }
-    handleSize(e) { this.roughSize = e.currentTarget.dataset.value; }
 
     // ---------- navigation ----------
-    handleView(e) {
-        const view = e.currentTarget.dataset.view;
-        if (view !== this.view) {
-            this.view = view;
-            this.load();
-        }
-    }
     handleRefresh() { this.load(); }
-
     // The next item still to review after this one, wrapping round to the start; total when none is left.
     nextIndex(from) {
         for (let step = 1; step <= this.total; step++) {
@@ -479,13 +320,11 @@ export default class UatReview extends NavigationMixin(LightningElement) {
         this.resetCard();
         const body = this.template.querySelector('.ur-body');
         if (body) body.scrollTop = 0;
-        this.focusCard();
         return true;
     }
     handleSkip() { this.goTo(this.nextIndex(this.index)); }
     handleBack() { this.goTo(this.prevIndex(this.index)); }
     handleJump(e) {
-        e.preventDefault();
         const i = Number(e.currentTarget.dataset.index);
         if (this.isDone(this.items[i])) {
             this.navNotice = `${this.items[i].name} is already saved in this session.`;
@@ -498,52 +337,33 @@ export default class UatReview extends NavigationMixin(LightningElement) {
         this.goTo(i);
     }
 
-    async handlePrimary() {
-        if (this.primaryDisabled) return;
-        const d = this.decisionDef;
+    async handleSave() {
+        if (this.saveDisabled) return;
         const c = this.current;
-        const ch = this.changes;
         this.saving = true;
         this.actionError = undefined;
         try {
-            if (d.action === 'client') {
-                await askClient({
-                    itemId: c.id,
-                    decision: ['Bug', 'Enhancement'].includes(c.determination) ? c.determination : 'Enhancement',
-                    proposal: this.proposal,
-                    recommendation: this.recommendation,
-                    roughSize: this.roughSize,
-                    storyId: this.pickedStoryId || null,
-                    severity: ch.severity || null
-                });
-            } else {
-                await decide({
-                    itemId: c.id,
-                    action: d.action,
-                    decision: d.action === 'needsInfo' ? null : d.value,
-                    proposal: ch.proposal !== undefined ? ch.proposal : null,
-                    resolution: d.action === 'jira' ? null : this.note,
-                    duplicateOf: this.isDuplicate ? this.duplicateOf : null,
-                    storyId: this.pickedStoryId || null,
-                    severity: ch.severity || null
-                });
-            }
-            this.outcomes = { ...this.outcomes, [c.id]: d.action };
-            this.toast(`${c.name}: ${this.doneMessage(d)}`, 'success');
-            this.refreshCounts();
+            await saveDecision({
+                itemId: c.id,
+                status: this.status,
+                type: this.type,
+                severity: this.severity,
+                needsJira: this.needsJira,
+                notes: this.notes,
+                finalResolution: this.isResolved ? this.finalResolution : null,
+                recommendation: this.isClient ? this.recommendation : null,
+                duplicateOf: this.isDuplicate ? this.duplicateOf : null,
+                proposal: this.proposal !== (c.proposal || '') ? this.proposal : null,
+                storyId: this.pickedStoryId || null
+            });
+            this.saved = { ...this.saved, [c.id]: this.status };
+            this.toast(`${c.name}: saved${this.status !== 'New' ? ` as ${this.status}` : ''}.`, 'success');
             this.goTo(this.nextIndex(this.index));
         } catch (e) {
             this.actionError = this.errorText(e);
         } finally {
             this.saving = false;
         }
-    }
-
-    doneMessage(d) {
-        if (d.action === 'jira') return 'Jira ticket requested.';
-        if (d.action === 'needsInfo') return 'sent back to the tester.';
-        if (d.action === 'client') return 'waiting on the client\'s decision.';
-        return `closed as ${d.label}.`;
     }
 
     // ---------- mouse wheel "Rolodex" (Ben, Nov 13) ----------
@@ -572,6 +392,10 @@ export default class UatReview extends NavigationMixin(LightningElement) {
             this.wheelLocked = false;
         }, WHEEL_QUIET_MS);
     }
+    isEditable(e) {
+        const path = (e.composedPath && e.composedPath()) || [e.target];
+        return path.some((n) => n && n.tagName && (EDITABLE_TAGS.includes(n.tagName) || n.isContentEditable));
+    }
 
     handleOpenItem(e) {
         e.preventDefault();
@@ -583,35 +407,6 @@ export default class UatReview extends NavigationMixin(LightningElement) {
     }
     navTo(recordId) {
         this[NavigationMixin.Navigate]({ type: 'standard__recordPage', attributes: { recordId, actionName: 'view' } });
-    }
-
-    // ← previous, S skip, Enter = save the decision. Only outside text boxes.
-    handleKey(e) {
-        if (!this.current || e.ctrlKey || e.metaKey || e.altKey || this.isEditable(e)) return;
-        const key = e.key;
-        if (key === 'ArrowLeft') {
-            e.preventDefault();
-            if (!this.saving) this.handleBack();
-        } else if (key === 's' || key === 'S' || key === 'ArrowRight') {
-            e.preventDefault();
-            if (!this.saving) this.handleSkip();
-        } else if (key === 'Enter' && e.target === this.template.querySelector('article')) {
-            this.handlePrimary();
-        }
-    }
-
-    isEditable(e) {
-        const path = (e.composedPath && e.composedPath()) || [e.target];
-        return path.some((n) => n && n.tagName && (EDITABLE_TAGS.includes(n.tagName) || n.isContentEditable));
-    }
-
-    focusCard() {
-        // Keep keyboard shortcuts working after moving (focus the card, not a text box).
-        Promise.resolve().then(() => {
-            const el = this.template.querySelector('article');
-            const active = this.template.activeElement;
-            if (el && (!active || active.tagName === 'BUTTON' || active.tagName === 'A')) el.focus({ preventScroll: true });
-        });
     }
 
     toast(message, variant) {

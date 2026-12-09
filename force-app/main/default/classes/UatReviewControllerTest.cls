@@ -109,27 +109,49 @@ private class UatReviewControllerTest {
     }
 
     @IsTest
-    static void askClientWaitsOnTheDecisionOwner() {
+    static void saveDecisionSetsFieldsWithoutTyingJiraToStatus() {
         User usr = reviewer();
         System.runAs(usr) {
-            UAT_Feedback__c row = item('Low');
-            insert row;
-            System.assertEquals(1, UatReviewController.getCounts().get('review'));
-            UatReviewController.askClient(row.Id, null, 'Small change that saves each specialist a step.', 'Do Now', 'Small', null, 'Medium');
-            UAT_Feedback__c saved = [SELECT Status__c, Kicksaw_Determination__c, Kicksaw_Recommendation__c, Rough_Size__c, Priority__c FROM UAT_Feedback__c WHERE Id = :row.Id];
-            System.assertEquals('Waiting on Client Decision', saved.Status__c);
-            System.assertEquals('Enhancement', saved.Kicksaw_Determination__c);
-            System.assertEquals('Do Now', saved.Kicksaw_Recommendation__c);
-            System.assertEquals('Small', saved.Rough_Size__c);
-            System.assertEquals('Medium', saved.Priority__c);
+            UAT_Feedback__c a = item('Low');
+            UAT_Feedback__c b = item('Medium');
+            UAT_Feedback__c c = item('High');
+            insert new List<UAT_Feedback__c>{ a, b, c };
+            System.assertEquals(3, UatReviewController.getCounts().get('review'));
+
+            // Needs More Info: the question goes in Kicksaw Notes; no Jira ticket
+            UatReviewController.saveDecision(a.Id, 'Needs More Info', 'Training', 'Low', false, 'Which inquiry were you on?', null, null, null, null, null);
+            UAT_Feedback__c sa = [SELECT Status__c, Type__c, Kicksaw_Determination__c, Kicksaw_Notes__c, Needs_Jira_Ticket__c FROM UAT_Feedback__c WHERE Id = :a.Id];
+            System.assertEquals('Needs More Info', sa.Status__c);
+            System.assertEquals('Training', sa.Kicksaw_Determination__c, 'Type is copied to the determination');
+            System.assertEquals('Which inquiry were you on?', sa.Kicksaw_Notes__c);
+            System.assertEquals(false, sa.Needs_Jira_Ticket__c);
+
+            // Jira ticket asked for by the checkbox alone, while the status goes to Waiting on Client Decision
+            UatReviewController.saveDecision(b.Id, 'Waiting on Client Decision', 'Enhancement', 'Medium', true, null, null, 'Do Now', null, 'Proposed: Enhancement', null);
+            UAT_Feedback__c sb = [SELECT Status__c, Needs_Jira_Ticket__c, Jira_Sync_Status__c, Kicksaw_Recommendation__c FROM UAT_Feedback__c WHERE Id = :b.Id];
+            System.assertEquals('Waiting on Client Decision', sb.Status__c);
+            System.assertEquals(true, sb.Needs_Jira_Ticket__c);
+            System.assertEquals('Requested', sb.Jira_Sync_Status__c);
+            System.assertEquals('Do Now', sb.Kicksaw_Recommendation__c);
+
+            // Resolved needs a Final Resolution; Kicksaw Notes stay optional
+            UatReviewController.saveDecision(c.Id, 'Resolved', 'Training', 'High', false, null, 'Resolved on December 8. Use the Comments tab.', null, null, null, null);
+            UAT_Feedback__c sc = [SELECT Status__c, Resolution__c FROM UAT_Feedback__c WHERE Id = :c.Id];
+            System.assertEquals('Resolved', sc.Status__c);
+            System.assert(sc.Resolution__c.contains('Comments tab'));
             System.assertEquals(0, UatReviewController.getCounts().get('review'));
+
             for (List<String> bad : new List<List<String>>{
-                    new List<String>{ 'Maybe', 'Small', 'why' },
-                    new List<String>{ 'Do Now', 'Huge', 'why' },
-                    new List<String>{ 'Do Now', 'Small', '' } }) {
+                    new List<String>{ 'New', 'Bug', 'false', '', '' },
+                    new List<String>{ 'In Progress', 'Training', 'true', '', '' },
+                    new List<String>{ 'Needs More Info', 'Bug', 'false', '', '' },
+                    new List<String>{ 'Resolved', 'Training', 'false', 'note', '' },
+                    new List<String>{ 'Waiting on Client Decision', 'Enhancement', 'false', '', '' },
+                    new List<String>{ 'Resolved', 'Duplicate', 'false', '', 'done' },
+                    new List<String>{ 'Gone', 'Bug', 'false', '', '' } }) {
                 Boolean failed = false;
                 try {
-                    UatReviewController.askClient(row.Id, null, bad[2], bad[0], bad[1], null, null);
+                    UatReviewController.saveDecision(a.Id, bad[0], bad[1], null, bad[2] == 'true', bad[3], bad[4], null, null, null, null);
                 } catch (AuraHandledException e) {
                     failed = true;
                 }

@@ -4,7 +4,7 @@
     <deleteConstraint>SetNull</deleteConstraint>
     <description>The story the tester was testing. Picked on the feedback form; fills Tested Story (Jira) on save.</description>
     <inlineHelpText>The story from your test scenario.</inlineHelpText>
-    <label>Tested Story</label>
+    <label>Jira Story</label>
     <referenceTo>UAT_Story__c</referenceTo>
     <relationshipLabel>UAT Feedback</relationshipLabel>
     <relationshipName>UAT_Feedback</relationshipName>

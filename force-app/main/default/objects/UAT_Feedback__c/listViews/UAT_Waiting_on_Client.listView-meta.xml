@@ -5,7 +5,6 @@
     <columns>Type__c</columns>
     <columns>Priority__c</columns>
     <columns>Kicksaw_Recommendation__c</columns>
-    <columns>Rough_Size__c</columns>
     <columns>Sprint__c</columns>
     <columns>Tested_Story_Jira__c</columns>
     <columns>Kicksaw_Determination__c</columns>

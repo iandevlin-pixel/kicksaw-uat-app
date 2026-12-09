@@ -413,8 +413,8 @@ For every item (Bug, Enhancement or Training):
 1. **Story.** If the tester picked one, read its acceptance criteria. Where the text has a "Story description:" part
    (step 2.1), the text above it is the criteria and the description is context. If not, match the item to the likeliest UAT Story
    (description, steps, expected/actual, captured object and page against each story's summary and ACs). If one fits
-   clearly, set `Tested_Story__c` to it and tick **Story Suggested by Triage** (`Story_Suggested_by_Claude__c = true`),
-   and say why in the reasoning (quote the AC it matches). If none fits well, leave it blank and say so (often a sign
+   clearly, set `Tested_Story__c` to it and say why in one bullet of the Proposed Resolution (the story key and the
+   AC it matches, briefly). From app 0.13.0 there is no "suggested" flag to tick. If none fits well, leave it blank and say so (often a sign
    of an Enhancement). The story is optional on the form: never overwrite a story a person picked (tester or
    reviewer; a reviewer's pick clears the box).
 2. Look for duplicates among open feedback on the same story or object.
@@ -423,12 +423,15 @@ For every item (Bug, Enhancement or Training):
    needs to know how), **Not a Bug** (works as designed), **Duplicate** (name it), **Needs Info** (say what's missing).
 5. Write, and never touch `Kicksaw_Determination__c`, `Status__c` or `Needs_Jira_Ticket__c` (Kicksaw decides):
    - `Claude_Proposed_Resolution__c` (**Proposed Resolution**): first line exactly "Proposed: <classification>"
-     (UAT Review reads it to pre-pick the decision), then two to four short sentences on what we should do.
-   - `Claude_Repro_Steps__c` (**Repro Steps**): numbered steps a tester or developer can follow, one action each.
-   - `Claude_Classification_Reasoning__c` (**Classification Reasoning**, read by Kicksaw reviewers): why, in plain
-     words. Name the story by key and quote the acceptance criterion briefly. Say what you looked at as a person
-     would ("The inquiry is Smoking Cessation and was completed at 10:23"). If you suggested the story, say so in a
-     sentence ("We matched this to FHCCNSMS-11 because..."). Rewrite it each run.
+     (UAT Review reads it to pre-pick the status and Type), then two to four short bullets: what we found and why
+     (the story key and the criterion, briefly), and what we should do. This is the only place for the why.
+   - `Claude_Repro_Steps__c` (**Repro Steps**): numbered steps a tester or developer can follow, one action each,
+     four to six steps at most.
+   - From app 0.13.0, don't write `Claude_Classification_Reasoning__c` or `Story_Suggested_by_Claude__c`: they are off
+     every page and will be deleted in a later release.
+   - **Keep it short** (Ian, Dec 8 2026). Clear and complete, but brief: bullets where a list reads better than a
+     paragraph, one idea per bullet, no repeated context. The same goes for Kicksaw Notes and the Final Resolution
+     that reviewers write.
    - **Write in the voice of the Kicksaw consultant on the project** (Ian, Dec 7 2026). Every field you write in a
      record, the Final Resolution notes for testers too, should read as if a person at Kicksaw wrote it:
      - Use "we" for what Kicksaw checked, built or will do, and "you" when writing to the tester.
@@ -471,13 +474,11 @@ In the report, list these items as "Needs Info: tester replied", so reviewers kn
 instant run does for the `Recheck Needs Info` work request.
 
 ### 2.3 Push to Jira
-Kicksaw reviewers decide each item on the **UAT Review** tab, in its **Decide This Item** panel (app 0.12.0 and later):
-Send to Jira (Bug, Enhancement), Close Without Jira (Training, Not a Bug, Duplicate, Won't Do), Ask the Tester (Needs More
-Info) or Ask the Client (Waiting on Client Decision, with Kicksaw Recommendation and Rough Size). That sets the fields
-below. Point reviewers there after a triage run. On the card they can also set the tested story, severity and proposed
-resolution; the one Save button saves all of it with the decision. There are no drafts from 0.12.0. Items saved with
-the old **Next** button (0.11.0 and before) can have `Kicksaw_Determination__c` set and `Needs_Jira_Ticket__c = false`:
-they are still waiting for a decision; don't push them.
+Kicksaw reviewers decide each item on the **UAT Review** tab (app 0.13.0 and later), in three steps inside the item's
+panel: **1. Set UAT Fields** (the status on the path, Type, Severity, **Needs Jira Ticket**, and Kicksaw Recommendation
+for Waiting on Client Decision or the original item for a Duplicate), **2. Notes** (`Kicksaw_Notes__c`, emailed to the
+tester, and the Final Resolution when closing), **3. Save**. Saving copies Type into `Kicksaw_Determination__c`. Point
+reviewers there after a triage run. **Only Needs Jira Ticket asks for a Jira ticket; the status never does.**
 
 **Statuses (app 0.9.0 and later):** `Status__c` runs New → In Progress → Ready for Retest → Resolved, and Resolved is the
 only closed status. Why an item closed is in `Kicksaw_Determination__c`: Training, Not a Bug, Duplicate (with
@@ -487,19 +488,21 @@ a Bug, Duplicate or Won't Do (switched off): set them to Resolved, then set the 
 
 **Statuses (app 0.11.0 and later):** the path is New → Needs More Info → In Progress → Waiting on Client Decision →
 Ready for Retest → Resolved. Two of these are set by Kicksaw only, never by Jira or by you:
-- **Needs More Info:** a reviewer asked the tester a question (UAT Review > Needs info). The tester's edit returns
-  the item to New (2.2b).
+- **Needs More Info:** a reviewer asked the tester a question (in Kicksaw Notes). The tester's edit returns the item to
+  New (2.2b).
 - **Waiting on Client Decision:** Kicksaw sent its recommendation on an enhancement (or a question on any item) to
-  the client's decision owner. A reviewer sets `Kicksaw_Recommendation__c` (Do Now, Later Phase, Not Recommended) and
-  `Rough_Size__c` (Small, Medium, Large), keeps the reason in `Claude_Proposed_Resolution__c`, and moves the item on
-  by hand when the answer comes back: Do Now → Create Jira ticket; Later Phase → a story in the Future Phase sprint,
-  then Resolved; Not Recommended and agreed → Resolved as Won't Do. The **UAT - Waiting on Client** list view is the
+  the client's decision owner. A reviewer sets `Kicksaw_Recommendation__c` (Do Now, Later Phase, Not Recommended),
+  keeps the reason in `Claude_Proposed_Resolution__c`, and moves the item on by hand when the answer comes back: Do Now
+  → tick Needs Jira Ticket; Later Phase → a story in the Future Phase sprint, then Resolved; Not Recommended and
+  agreed → Resolved. (`Rough_Size__c` is off every page from 0.13.0; don't write it.) The **UAT - Waiting on Client** list view is the
   set to send to the decision owner.
-The tester is notified when Kicksaw moves an item to Needs More Info, Ready for Retest or Resolved (any
-determination). A tester who closes their own item with Retest Result (it works now) gets no notice. The email includes the Final
-Resolution text, so write it to be read on its own.
+The tester is emailed when an item moves to Needs More Info, Ready for Retest or Resolved (app 0.13.0). The email
+carries Kicksaw Notes, and the Final Resolution when Resolved, so write both to be read on their own. At Ready for
+Retest the email asks the tester to retest and, if it's still wrong, to log a new UAT Feedback item naming this one;
+testers no longer record retests on the item.
 
-Pick up `Needs_Jira_Ticket__c = true AND JIRA_Ticket_URL__c = null AND Kicksaw_Determination__c IN ('Bug','Enhancement')`.
+Pick up `Needs_Jira_Ticket__c = true AND JIRA_Ticket_URL__c = null AND Kicksaw_Determination__c IN ('Bug','Enhancement')`
+(from 0.13.0 the determination is the Type the reviewer set; the item's status can be anything).
 Only bugs and enhancements go to Jira; everything else is resolved in Salesforce with a Final Resolution.
 - Bug → the issue type in `Bug_Ticket_Type__c`, summary `<Subtask_Prefix__c> <item summary>`. A bug needs a tested
   story first (UAT Review enforces it).
@@ -509,13 +512,16 @@ Only bugs and enhancements go to Jira; everything else is resolved in Salesforce
   backlog, with the extra label `future-phase` (Fallbacks, 0b).
 - If the setting says Sub-task but the project has no Sub-task type, use a linked Task, and save `Task` in
   `Bug_Ticket_Type__c` at the next setup or upgrade so later runs don't have to work it out.
-- Label `UAT_Label__c`. Description: item number, link to the Salesforce record, reasoning and repro steps.
+- Label `UAT_Label__c`. Description: item number, link to the Salesforce record, the Proposed Resolution and the repro steps.
   **Never copy client record data into Jira**; link to it.
-- Set `JIRA_Ticket_URL__c`, `Jira_Status__c`, `Jira_Sync_Status__c = Created`, `Status__c = In Progress`.
+- Set `JIRA_Ticket_URL__c`, `Jira_Status__c` and `Jira_Sync_Status__c = Created`. From 0.13.0 leave `Status__c` as the
+  reviewer set it (before 0.13.0: set it to In Progress).
   On failure: `Jira_Sync_Status__c = Failed` and report it.
 
 ### 2.3b Reopen Jira tickets after a failed retest
-When a tester records **Retest Result > It is still wrong** (app 0.4.0 and later), the same item is reopened: `Status__c =
+App 0.13.0 takes the **Retest Result** button off the page, so this only runs for an item that still has
+`Jira_Sync_Status__c = 'Reopen Requested'` (set before 0.13.0, or by a reviewer by hand). Before 0.13.0, when a tester
+recorded **Retest Result > It is still wrong** (app 0.4.0 and later), the same item was reopened: `Status__c =
 In Progress`, `Jira_Sync_Status__c = 'Reopen Requested'`, `Retest_Failed_At__c` = when, and the tester's words are
 added to `Retest_Notes__c`. Pick up `Jira_Sync_Status__c = 'Reopen Requested' AND JIRA_Ticket_URL__c != null`:
 1. Add a comment on the Jira ticket: "UAT retest failed on <date>." then one or two sentences in your own words on
@@ -540,8 +546,9 @@ report under "Waiting on the tester or the client" with its Jira status, so a re
 ticket reached its done status *after* `Retest_Failed_At__c` (compare Jira's status-category change date). A ticket
 that is still Done from before the failed retest keeps the item In Progress. Never touch an item whose
 `Jira_Sync_Status__c` is `Reopen Requested`; 2.3b handles it first.
-Closing after a retest is the tester's own step: **Retest Result > It works now** sets Resolved with a Final
-Resolution line. Reviewers can use the same action for a tester.
+Closing after a retest is Kicksaw's step from 0.13.0: once the tester has retested (on the UAT call, or with no new item
+logged against it), a reviewer sets Resolved with a Final Resolution line. If the tester logs a new item saying it's
+still wrong, triage links it to this one and a reviewer reopens the Jira ticket by hand.
 
 ## 3. Report
 End every run with a short summary: app version (current / upgrade available), utility bar check (apps OK / re-added / still missing), stories synced, items triaged by proposed classification, Needs Info items the tester replied to, items waiting for a

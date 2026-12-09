@@ -19,7 +19,8 @@ public with sharing class UatReviewController {
     private static final Set<String> DRAFT_DETERMINATIONS = new Set<String>{ 'Bug', 'Enhancement', 'Not a Bug', 'Training' };
     private static final Set<String> SEVERITIES = new Set<String>{ 'Blocker', 'High', 'Medium', 'Low' };
     private static final Set<String> RECOMMENDATIONS = new Set<String>{ 'Do Now', 'Later Phase', 'Not Recommended' };
-    private static final Set<String> SIZES = new Set<String>{ 'Small', 'Medium', 'Large' };
+    private static final Set<String> STATUSES = new Set<String>{ 'New', 'Needs More Info', 'In Progress', 'Waiting on Client Decision', 'Ready for Retest', 'Resolved' };
+    private static final Set<String> TYPES = new Set<String>{ 'Bug', 'Enhancement', 'Training', 'Duplicate' };
 
     public class Item {
         @AuraEnabled public Id id;
@@ -32,7 +33,6 @@ public with sharing class UatReviewController {
         @AuraEnabled public String expected;
         @AuraEnabled public String actual;
         @AuraEnabled public Id storyId;
-        @AuraEnabled public Boolean storySuggested;
         @AuraEnabled public String storyName;
         @AuraEnabled public String storyUrl;
         @AuraEnabled public String submittedBy;
@@ -40,14 +40,15 @@ public with sharing class UatReviewController {
         @AuraEnabled public String objectName;
         @AuraEnabled public String recordId;
         @AuraEnabled public String proposal;
-        @AuraEnabled public String reasoning;
         @AuraEnabled public String repro;
         @AuraEnabled public Datetime lastTriageRun;
         @AuraEnabled public String determination;
         @AuraEnabled public String resolution;
         @AuraEnabled public Integer fileCount;
         @AuraEnabled public String recommendation;
-        @AuraEnabled public String roughSize;
+        @AuraEnabled public String notes;
+        @AuraEnabled public Id duplicateOf;
+        @AuraEnabled public String duplicateOfName;
     }
 
     /**
@@ -77,18 +78,18 @@ public with sharing class UatReviewController {
         Boolean needsInfo = view == 'needsInfo';
         List<UAT_Feedback__c> rows = needsInfo
             ? [SELECT Id, Name, Type__c, Priority__c, Status__c, Description__c, Steps__c, ExpectedBehavior__c,
-                      Actual_Behavior__c, Tested_Story__c, Story_Suggested_by_Claude__c, Tested_Story__r.Name, Tested_Story_Jira__c, SubmittedBy__r.Name, CreatedDate,
-                      ObjectName__c, RecordURL__c, Claude_Proposed_Resolution__c, Claude_Classification_Reasoning__c,
+                      Actual_Behavior__c, Tested_Story__c, Tested_Story__r.Name, Tested_Story_Jira__c, SubmittedBy__r.Name, CreatedDate,
+                      ObjectName__c, RecordURL__c, Claude_Proposed_Resolution__c,
                       Claude_Repro_Steps__c, Last_Triage_Run__c, Kicksaw_Determination__c, Resolution__c,
-                      Kicksaw_Recommendation__c, Rough_Size__c
+                      Kicksaw_Recommendation__c, Kicksaw_Notes__c, Duplicate_Of__c, Duplicate_Of__r.Name
                FROM UAT_Feedback__c
                WHERE Status__c = 'Needs More Info' OR (Status__c = 'New' AND Kicksaw_Determination__c = 'Needs Info')
                WITH USER_MODE ORDER BY CreatedDate LIMIT 200]
             : [SELECT Id, Name, Type__c, Priority__c, Status__c, Description__c, Steps__c, ExpectedBehavior__c,
-                      Actual_Behavior__c, Tested_Story__c, Story_Suggested_by_Claude__c, Tested_Story__r.Name, Tested_Story_Jira__c, SubmittedBy__r.Name, CreatedDate,
-                      ObjectName__c, RecordURL__c, Claude_Proposed_Resolution__c, Claude_Classification_Reasoning__c,
+                      Actual_Behavior__c, Tested_Story__c, Tested_Story__r.Name, Tested_Story_Jira__c, SubmittedBy__r.Name, CreatedDate,
+                      ObjectName__c, RecordURL__c, Claude_Proposed_Resolution__c,
                       Claude_Repro_Steps__c, Last_Triage_Run__c, Kicksaw_Determination__c, Resolution__c,
-                      Kicksaw_Recommendation__c, Rough_Size__c
+                      Kicksaw_Recommendation__c, Kicksaw_Notes__c, Duplicate_Of__c, Duplicate_Of__r.Name
                FROM UAT_Feedback__c
                WHERE Status__c = 'New' AND Needs_Jira_Ticket__c = false
                  AND (Kicksaw_Determination__c = null OR Kicksaw_Determination__c IN :DRAFT_DETERMINATIONS)
@@ -114,7 +115,6 @@ public with sharing class UatReviewController {
             i.expected = r.ExpectedBehavior__c;
             i.actual = r.Actual_Behavior__c;
             i.storyId = r.Tested_Story__c;
-            i.storySuggested = r.Story_Suggested_by_Claude__c;
             i.storyName = r.Tested_Story__r?.Name;
             i.storyUrl = r.Tested_Story_Jira__c;
             i.submittedBy = r.SubmittedBy__r?.Name;
@@ -122,14 +122,15 @@ public with sharing class UatReviewController {
             i.objectName = r.ObjectName__c;
             i.recordId = r.RecordURL__c;
             i.proposal = r.Claude_Proposed_Resolution__c;
-            i.reasoning = r.Claude_Classification_Reasoning__c;
             i.repro = r.Claude_Repro_Steps__c;
             i.lastTriageRun = r.Last_Triage_Run__c;
             i.determination = r.Kicksaw_Determination__c;
             i.resolution = r.Resolution__c;
             i.fileCount = files.containsKey(r.Id) ? files.get(r.Id) : 0;
             i.recommendation = r.Kicksaw_Recommendation__c;
-            i.roughSize = r.Rough_Size__c;
+            i.notes = r.Kicksaw_Notes__c;
+            i.duplicateOf = r.Duplicate_Of__c;
+            i.duplicateOfName = r.Duplicate_Of__r?.Name;
             items.add(i);
         }
         items.sort(new BySeverity());
@@ -204,29 +205,70 @@ public with sharing class UatReviewController {
     }
 
     /**
-     * Ask the Client on UAT Review (app 0.12.0): Kicksaw sends its recommendation to the client's decision owner.
-     * Saves the recommendation, the rough size and the reason (Proposed Resolution), sets Status to Waiting on Client
-     * Decision and keeps the determination (Enhancement unless the reviewer picked another). The tester is not
-     * notified. The item leaves the To review queue and is listed on UAT - Waiting on Client.
+     * Save on UAT Review (app 0.13.0). The reviewer sets the fields in step 1 (status on the path, Type, Severity,
+     * Needs Jira Ticket and, where they apply, Kicksaw Recommendation and Duplicate Of), writes Kicksaw Notes in
+     * step 2 (and the Final Resolution when closing), and saves once. The status no longer decides whether a Jira
+     * ticket is made: only Needs Jira Ticket does. Type is copied into Kicksaw Determination so reports, list views and
+     * the tester email keep reading it. The Notify Tester flow emails the tester at Needs More Info, Ready for Retest and
+     * Resolved.
+     * @param status          the status picked on the path; 'New' leaves the status as it is
+     * @param needsJira       true asks the next run to create the Jira ticket (Type must be Bug or Enhancement)
+     * @param notes           Kicksaw Notes (emailed to the tester); required at Needs More Info
+     * @param finalResolution required when the status is Resolved (and kept as the outcome)
      */
     @AuraEnabled
-    public static void askClient(Id itemId, String decision, String proposal, String recommendation, String roughSize, Id storyId, String severity) {
+    public static void saveDecision(Id itemId, String status, String type, String severity, Boolean needsJira,
+            String notes, String finalResolution, String recommendation, Id duplicateOf, String proposal, Id storyId) {
         requireReviewer();
-        if (!RECOMMENDATIONS.contains(recommendation)) {
-            throw new AuraHandledException('Pick Kicksaw\'s recommendation: Do Now, Later Phase or Not Recommended.');
+        if (!STATUSES.contains(status)) {
+            throw new AuraHandledException('Unknown status: ' + status);
         }
-        if (!SIZES.contains(roughSize)) {
-            throw new AuraHandledException('Pick a rough size: Small, Medium or Large.');
+        if (!TYPES.contains(type)) {
+            throw new AuraHandledException('Pick a Type: Bug, Enhancement, Training or Duplicate.');
         }
-        if (String.isBlank(proposal)) {
-            throw new AuraHandledException('Write the reason for the recommendation in Proposed Resolution.');
+        Boolean jira = needsJira == true;
+        if (status == 'New' && !jira) {
+            throw new AuraHandledException('Pick a status, or tick Needs Jira Ticket.');
         }
-        UAT_Feedback__c current = [SELECT Tested_Story__c FROM UAT_Feedback__c WHERE Id = :itemId WITH USER_MODE];
+        UAT_Feedback__c current = [SELECT Tested_Story__c, Needs_Jira_Ticket__c FROM UAT_Feedback__c WHERE Id = :itemId WITH USER_MODE];
         UAT_Feedback__c item = cardEdits(current, itemId, proposal, storyId, severity);
-        item.Kicksaw_Determination__c = String.isBlank(decision) ? 'Enhancement' : decision;
-        item.Kicksaw_Recommendation__c = recommendation;
-        item.Rough_Size__c = roughSize;
-        item.Status__c = 'Waiting on Client Decision';
+        Id story = storyId != null ? storyId : current.Tested_Story__c;
+        if (jira && !JIRA_TYPES.contains(type)) {
+            throw new AuraHandledException('A Jira ticket needs Type set to Bug or Enhancement.');
+        }
+        if (jira && type == 'Bug' && story == null) {
+            throw new AuraHandledException('Pick the Jira story first: a bug\'s ticket hangs off its story.');
+        }
+        if (type == 'Duplicate' && duplicateOf == null) {
+            throw new AuraHandledException('Pick the original item for a duplicate.');
+        }
+        if (status == 'Needs More Info' && String.isBlank(notes)) {
+            throw new AuraHandledException('Write your question for the tester in Kicksaw Notes.');
+        }
+        if (status == 'Resolved' && String.isBlank(finalResolution)) {
+            throw new AuraHandledException('Write the Final Resolution before closing the item.');
+        }
+        if (status == 'Waiting on Client Decision' && !RECOMMENDATIONS.contains(recommendation)) {
+            throw new AuraHandledException('Pick the Kicksaw Recommendation: Do Now, Later Phase or Not Recommended.');
+        }
+        item.Type__c = type;
+        item.Kicksaw_Determination__c = type;
+        item.Duplicate_Of__c = type == 'Duplicate' ? duplicateOf : null;
+        item.Kicksaw_Notes__c = String.isBlank(notes) ? null : notes;
+        if (!String.isBlank(finalResolution)) {
+            item.Resolution__c = finalResolution;
+        }
+        if (RECOMMENDATIONS.contains(recommendation)) {
+            item.Kicksaw_Recommendation__c = recommendation;
+        }
+        if (jira && current.Needs_Jira_Ticket__c != true) {
+            item.Needs_Jira_Ticket__c = true;
+            item.Jira_Requested_At__c = System.now();
+            item.Jira_Sync_Status__c = 'Requested';
+        }
+        if (status != 'New') {
+            item.Status__c = status;
+        }
         save(item);
     }
 
@@ -261,7 +303,6 @@ public with sharing class UatReviewController {
         UAT_Feedback__c item = new UAT_Feedback__c(Id = itemId);
         if (storyId != null && storyId != current.Tested_Story__c) {
             item.Tested_Story__c = storyId;
-            item.Story_Suggested_by_Claude__c = false; // a person picked it
         }
         if (proposal != null) {
             item.Claude_Proposed_Resolution__c = proposal;

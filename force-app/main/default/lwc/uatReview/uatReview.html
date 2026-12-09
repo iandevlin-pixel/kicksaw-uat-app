@@ -1,17 +1,17 @@
 <template>
-    <article class="ur" style={rootStyle} tabindex="0" aria-label="UAT Review" onkeydown={handleKey}>
+    <article class="ur" style={rootStyle} tabindex="0" aria-label="UAT Review">
         <header class="ur-head" onwheel={handleWheel}>
             <div class="ur-title">
                 <h2 class="ur-h">UAT Review</h2>
-                <span lwc:if={hasItems} class="ur-badge" title="Still to review in this queue">{remaining} Left</span>
+                <span lwc:if={hasItems} class="ur-badge" title="Still to review">{remaining} Left</span>
             </div>
-            <div class="ur-tabs" role="tablist" aria-label="Which Items">
-                <button type="button" role="tab" class={reviewTabClass} aria-selected={isReviewView} data-view="review" onclick={handleView}>{reviewTabLabel}</button>
-                <button type="button" role="tab" class={needsInfoTabClass} aria-selected={isNeedsInfoView} data-view="needsInfo" onclick={handleView}>{needsInfoTabLabel}</button>
+            <nav class="ur-nav" aria-label="Move Between Items">
+                <button type="button" class="ur-navbtn" onclick={handleBack} disabled={backDisabled} title="Previous item, nothing saved">← Previous Item</button>
+                <button type="button" class="ur-navbtn ur-navbtn-on" onclick={handleSkip} disabled={skipDisabled} title="Leaves this item in To Review without saving anything">Skip for Now →</button>
                 <button type="button" class="ur-tool" title="Refresh" aria-label="Refresh" onclick={handleRefresh}>
                     <svg class="ur-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"></path><path d="M20 4v5h-5"></path></svg>
                 </button>
-            </div>
+            </nav>
         </header>
 
         <div class="ur-body">
@@ -29,14 +29,7 @@
             </template>
             <template lwc:elseif={current}>
                 <section class="ur-queue" aria-label="Review Queue" onwheel={handleWheel}>
-                    <div class="ur-queue-top">
-                        <p class="ur-queue-pos"><strong>Item {position} of {total}</strong><span class="ur-muted">&nbsp;· {remaining} still to review in this queue</span></p>
-                        <p lwc:if={hasUpNext} class="ur-upnext">Up Next:
-                            <template for:each={upNext} for:item="u">
-                                <a key={u.id} href="#" data-index={u.index} onclick={handleJump} class="ur-upnext-link">{u.name}</a>
-                            </template>
-                        </p>
-                    </div>
+                    <p class="ur-queue-pos"><strong>Item {position} of {total}</strong><span class="ur-muted">&nbsp;· {remaining} still to review</span></p>
                     <ol class="ur-boxes" aria-label="Items in This Queue">
                         <template for:each={queueBoxes} for:item="q">
                             <li key={q.id}>
@@ -46,48 +39,120 @@
                     </ol>
                 </section>
 
-                <section class="ur-card" aria-live="polite">
-                    <div class="ur-item-head" onwheel={handleWheel} title="Scroll the mouse wheel here to flip through items">
-                        <span class="ur-item-ico" aria-hidden="true">
-                            <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"></rect><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"></path></svg>
-                        </span>
+                <section class="ur-panel" aria-label="Item and Decision" aria-live="polite">
+                    <div class="ur-panel-head" onwheel={handleWheel}>
                         <div class="ur-item-title">
-                            <span class="ur-muted ur-small">UAT Feedback</span>
-                            <a href={currentUrl} onclick={handleOpenItem} class="ur-name">{current.name}</a>
+                            <span class="ur-item-ico" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"></rect><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"></path></svg>
+                            </span>
+                            <div class="ur-col">
+                                <span class="ur-muted ur-small">UAT Feedback</span>
+                                <a href={currentUrl} onclick={handleOpenItem} class="ur-name">{current.name}</a>
+                            </div>
                         </div>
+                        <dl class="ur-strip">
+                            <div><dt>Jira Story</dt>
+                                <dd>
+                                    <template lwc:if={storyName}>
+                                        <a lwc:if={storyUrl} href={storyUrl} target="_blank" rel="noopener">{storyName}</a>
+                                        <span lwc:else>{storyName}</span>
+                                    </template>
+                                    <span lwc:else class="ur-muted">None Yet</span>
+                                    <button type="button" class="ur-linkbtn" onclick={handleToggleStory}>{storyToggleLabel}</button>
+                                </dd>
+                            </div>
+                            <div><dt>Submitted By</dt><dd>{submittedByText}</dd></div>
+                            <div><dt>Submitted</dt><dd>{submittedText}</dd></div>
+                            <div lwc:if={current.fileCount}><dt>Files</dt><dd>{current.fileCount}</dd></div>
+                        </dl>
                     </div>
-                    <dl class="ur-strip">
-                        <div><dt>Type</dt><dd>{typeText}</dd></div>
-                        <div><dt>Severity</dt><dd>{severityText}</dd></div>
-                        <div><dt>Tested Story</dt>
-                            <dd>
-                                <template lwc:if={storyName}>
-                                    <a lwc:if={storyUrl} href={storyUrl} target="_blank" rel="noopener">{storyName}</a>
-                                    <span lwc:else>{storyName}</span>
-                                    <span lwc:if={storyIsSuggested} class="ur-tag" title="Triage matched this story; check it">Suggested by Triage</span>
-                                </template>
-                                <span lwc:else class="ur-muted">None Yet</span>
-                                <button type="button" class="ur-linkbtn" onclick={handleToggleStory}>{storyToggleLabel}</button>
-                            </dd>
-                        </div>
-                        <div><dt>Submitted By</dt><dd>{submittedByText}</dd></div>
-                        <div><dt>Submitted</dt><dd>{submittedText}</dd></div>
-                        <div lwc:if={current.fileCount}><dt>Files</dt><dd>{current.fileCount}</dd></div>
-                    </dl>
                     <template lwc:if={showStoryPicker}>
                         <div class="ur-picker">
-                            <lightning-record-picker label="Tested Story" object-api-name="UAT_Story__c"
+                            <lightning-record-picker label="Jira Story" object-api-name="UAT_Story__c"
                                 placeholder="Search stories…" onchange={handleStoryPick}></lightning-record-picker>
                         </div>
                     </template>
-                    <div class="ur-path-wrap">
-                        <ol class="ur-path" aria-label="Status">
-                            <template for:each={pathSteps} for:item="s">
-                                <li key={s.label} class={s.cls} title={s.title} aria-current={s.current}>{s.text}</li>
+
+                    <div class="ur-steps">
+                        <div class="ur-step">
+                            <h3 class="ur-step-h">1. Set UAT Fields</h3>
+                            <div class="ur-fieldrow">
+                                <div class="ur-field">
+                                    <label class="ur-label" for="ur-type">Type</label>
+                                    <select id="ur-type" class="ur-select" onchange={handleType}>
+                                        <template for:each={typeOptions} for:item="o">
+                                            <option key={o.value} value={o.value} selected={o.selected}>{o.value}</option>
+                                        </template>
+                                    </select>
+                                </div>
+                                <div class="ur-field">
+                                    <label class="ur-label" for="ur-sev">Severity</label>
+                                    <select id="ur-sev" class="ur-select" onchange={handleSeverity}>
+                                        <template for:each={severityOptions} for:item="o">
+                                            <option key={o.value} value={o.value} selected={o.selected}>{o.value}</option>
+                                        </template>
+                                    </select>
+                                </div>
+                                <label class="ur-check">
+                                    <input type="checkbox" checked={needsJira} disabled={jiraLocked} onchange={handleJira}>
+                                    <span>Needs Jira Ticket</span>
+                                </label>
+                                <template lwc:if={isClient}>
+                                    <div class="ur-field">
+                                        <label class="ur-label" for="ur-rec">Kicksaw Recommendation</label>
+                                        <select id="ur-rec" class="ur-select" onchange={handleRecommendation}>
+                                            <template for:each={recommendationOptions} for:item="o">
+                                                <option key={o.value} value={o.value} selected={o.selected}>{o.label}</option>
+                                            </template>
+                                        </select>
+                                    </div>
+                                </template>
+                                <template lwc:if={isDuplicate}>
+                                    <div class="ur-field ur-field-wide">
+                                        <lightning-record-picker label="Original Item" object-api-name="UAT_Feedback__c"
+                                            placeholder="Search UAT items…" onchange={handleDuplicateOf}></lightning-record-picker>
+                                    </div>
+                                </template>
+                            </div>
+                            <div class="ur-field">
+                                <span class="ur-label" id="ur-status-label">Status (click to set)</span>
+                                <div class="ur-path-wrap">
+                                    <div class="ur-path" role="radiogroup" aria-labelledby="ur-status-label">
+                                        <template for:each={pathSteps} for:item="s">
+                                            <button key={s.label} type="button" role="radio" aria-checked={s.checked} class={s.cls} title={s.title} data-value={s.label} onclick={handleStatus}>
+                                                {s.label}<span lwc:if={s.suggested} class="ur-suggest">Suggested</span>
+                                            </button>
+                                        </template>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ur-step">
+                            <h3 class="ur-step-h">2. Notes</h3>
+                            <div class="ur-field">
+                                <label class="ur-label" for="ur-notes">Kicksaw Notes</label>
+                                <span class="ur-muted ur-small">{notesHelp}</span>
+                                <textarea id="ur-notes" class="ur-textarea" data-field="notes" oninput={handleNotes}></textarea>
+                            </div>
+                            <template lwc:if={isResolved}>
+                                <div class="ur-field">
+                                    <label class="ur-label" for="ur-final">Final Resolution (required to close; stays on the item as the outcome)</label>
+                                    <textarea id="ur-final" class="ur-textarea" data-field="finalResolution" oninput={handleFinal}></textarea>
+                                </div>
                             </template>
-                        </ol>
+                        </div>
+
+                        <div class="ur-step ur-save">
+                            <h3 class="ur-step-h">3. Save</h3>
+                            <p class="ur-what">{whatHappens}</p>
+                            <div class="ur-save-btn">
+                                <button type="button" class="ur-primary" onclick={handleSave} disabled={saveDisabled}>{saveLabel}</button>
+                                <p lwc:if={blockReason} class="ur-block">{blockReason}</p>
+                                <p lwc:if={actionError} class="ur-error" role="alert">{actionError}</p>
+                            </div>
+                        </div>
                     </div>
-                    <p class="ur-now"><strong>Status Now:</strong> {statusNow}</p>
                     <p lwc:if={navNotice} class="ur-notice" role="status">{navNotice}</p>
                 </section>
 
@@ -101,114 +166,25 @@
                             <div><dt>Description</dt><dd class="ur-text">{current.description}</dd></div>
                             <div lwc:if={current.steps}><dt>Steps</dt><dd><lightning-formatted-rich-text value={current.steps}></lightning-formatted-rich-text></dd></div>
                             <div lwc:if={current.expected}><dt>Expected Behavior</dt><dd><lightning-formatted-rich-text value={current.expected}></lightning-formatted-rich-text></dd></div>
-                            <div lwc:if={current.actual}><dt>Actual Behavior</dt><dd><lightning-formatted-rich-text value={current.actual}></lightning-formatted-rich-text></dd></div>
-                            <div lwc:if={showAsked}><dt>Our Question</dt><dd><lightning-formatted-rich-text value={current.resolution}></lightning-formatted-rich-text></dd></div>
+                            <div><dt>Actual Behavior</dt>
+                                <dd lwc:if={current.actual}><lightning-formatted-rich-text value={current.actual}></lightning-formatted-rich-text></dd>
+                                <dd lwc:else class="ur-muted">The tester didn't describe it.</dd>
+                            </div>
+                            <div lwc:if={current.repro}><dt>Repro Steps</dt><dd class="ur-text">{current.repro}</dd></div>
                         </dl>
                     </section>
                     <section class="ur-box">
                         <h3 class="ur-sec">Triage</h3>
                         <div class="ur-fields">
                             <p lwc:if={notTriaged} class="ur-muted">This item hasn't been triaged yet. You can still write a proposal and decide it.</p>
-                            <div>
-                                <label class="ur-label" for="ur-proposal">{proposalLabel}</label>
+                            <div class="ur-field">
+                                <label class="ur-label" for="ur-proposal">Proposed Resolution (goes to Jira when Needs Jira Ticket is ticked)</label>
                                 <textarea id="ur-proposal" class="ur-textarea" data-field="proposal" oninput={handleProposal}></textarea>
                             </div>
-                            <dl class="ur-fields">
-                                <div lwc:if={current.reasoning}><dt>Classification Reasoning</dt><dd class="ur-text">{current.reasoning}</dd></div>
-                                <div lwc:if={current.repro}><dt>Repro Steps</dt><dd class="ur-text">{current.repro}</dd></div>
-                            </dl>
                         </div>
                     </section>
                 </div>
-
-                <section class="ur-decide" aria-label="Decide This Item">
-                    <div class="ur-decide-head">
-                        <h3 class="ur-decide-h">Decide This Item</h3>
-                        <span class="ur-muted ur-small">Pick what happens, add your notes, then save. Saving finishes this item and opens the next one.</span>
-                    </div>
-                    <div class="ur-decide-grid">
-                        <div class="ur-step">
-                            <h4 class="ur-step-h">1. What Should Happen?</h4>
-                            <template for:each={decisionGroups} for:item="g">
-                                <div key={g.title} role="group" aria-label={g.title} class="ur-group">
-                                    <p class="ur-group-h"><strong>{g.title}</strong> · {g.hint}</p>
-                                    <div class="ur-chips">
-                                        <template for:each={g.items} for:item="o">
-                                            <button key={o.value} type="button" aria-pressed={o.pressed} class={o.cls} data-value={o.value} onclick={handleDecision}>
-                                                {o.label}<span lwc:if={o.suggested} class="ur-suggest">Suggested</span>
-                                            </button>
-                                        </template>
-                                    </div>
-                                </div>
-                            </template>
-                            <div role="group" aria-label="Severity" class="ur-sev">
-                                <span class="ur-sev-h">Severity</span>
-                                <template for:each={severityOptions} for:item="s">
-                                    <button key={s.value} type="button" aria-pressed={s.pressed} class={s.cls} data-value={s.value} onclick={handleSeverity}>{s.value}</button>
-                                </template>
-                            </div>
-                        </div>
-
-                        <div class="ur-step">
-                            <h4 class="ur-step-h">2. {stepTwoLabel}</h4>
-                            <template lwc:if={isJira}>
-                                <p class="ur-info">Not needed for a Jira ticket. The Proposed Resolution goes to Jira, and the tester is emailed when the fix is ready to retest.</p>
-                            </template>
-                            <template lwc:elseif={isClient}>
-                                <p class="ur-muted ur-small">The reason goes in Proposed Resolution, which the client's decision owner reads. The tester isn't emailed.</p>
-                                <div role="group" aria-label="Kicksaw Recommendation" class="ur-pickrow">
-                                    <span class="ur-pick-h">Kicksaw Recommendation</span>
-                                    <div class="ur-chips">
-                                        <template for:each={recommendationOptions} for:item="r">
-                                            <button key={r.value} type="button" aria-pressed={r.pressed} class={r.cls} data-value={r.value} onclick={handleRecommendation}>{r.value}</button>
-                                        </template>
-                                    </div>
-                                </div>
-                                <div role="group" aria-label="Rough Size" class="ur-pickrow">
-                                    <span class="ur-pick-h">Rough Size</span>
-                                    <div class="ur-chips">
-                                        <template for:each={sizeOptions} for:item="r">
-                                            <button key={r.value} type="button" aria-pressed={r.pressed} class={r.cls} data-value={r.value} onclick={handleSize} title={r.title}>{r.value}</button>
-                                        </template>
-                                    </div>
-                                </div>
-                            </template>
-                            <template lwc:elseif={decisionDef}>
-                                <span class="ur-muted ur-small">{noteHelp}</span>
-                                <textarea id="ur-note" class="ur-textarea ur-note" data-field="note" placeholder={notePlaceholder} oninput={handleNote} aria-label={stepTwoLabel}></textarea>
-                                <template lwc:if={isDuplicate}>
-                                    <lightning-record-picker label="Original Item" object-api-name="UAT_Feedback__c"
-                                        placeholder="Search UAT items…" onchange={handleDuplicateOf}></lightning-record-picker>
-                                </template>
-                            </template>
-                            <template lwc:else>
-                                <p class="ur-info">Pick what should happen first.</p>
-                            </template>
-                        </div>
-
-                        <div class="ur-step">
-                            <h4 class="ur-step-h">3. Save</h4>
-                            <p class="ur-what">{whatHappens}</p>
-                            <button type="button" class={primaryClass} onclick={handlePrimary} disabled={primaryDisabled}>{primaryLabel}</button>
-                            <p lwc:if={blockReason} class="ur-block">{blockReason}</p>
-                            <p lwc:if={actionError} class="ur-error" role="alert">{actionError}</p>
-                        </div>
-                    </div>
-                </section>
             </template>
         </div>
-
-        <footer lwc:if={showFooter} class="ur-foot">
-            <dl class="ur-tally" aria-label="This Session">
-                <template for:each={tally} for:item="t">
-                    <div key={t.label} class="ur-tally-chip"><dt>{t.label}</dt><dd>{t.value}</dd></div>
-                </template>
-            </dl>
-            <nav class="ur-foot-nav" aria-label="Move Between Items">
-                <span class="ur-keys">← Previous · S Skip · Enter Saves</span>
-                <button type="button" class="ur-btn ur-ghost" onclick={handleBack} disabled={backDisabled} title="Previous item, nothing saved (←)">← Previous Item</button>
-                <button type="button" class="ur-btn ur-ghost ur-skip" onclick={handleSkip} disabled={saving} title="Leaves this item in To Review without saving anything (S)">Skip for Now →</button>
-            </nav>
-        </footer>
     </article>
 </template>

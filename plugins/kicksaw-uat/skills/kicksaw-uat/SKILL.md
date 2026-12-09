@@ -303,7 +303,12 @@ run, or a scheduled routine, does the same without asking.
       list to keep with the project's UAT notes: the Run step's utility bar check uses it. (The settings record has
       no field for it; don't add metadata fields for this without asking.)
 4. **Load the stories:** run step 2.1.
-5. **Slack alerts (optional): ask.** "Should the team get a Slack message for each new feedback item?" A message has
+5. **Slack alerts (optional): ask.** **Rule (Ian, Dec 8 2026): alerts are only for the org the client's testers use, and only
+   to a channel for that client's real feedback. Never enable them in a sandbox used for building or testing the app,
+   and never post test items to a client alerts channel.** The setting ships off (`Slack_Alerts_Enabled__c` = false),
+   upgrades never deploy the settings record, and before creating any test item (a check, a test run, a demo video)
+   read `Slack_Alerts_Enabled__c` in that org and stop if it is on and the org is not the testers' org.
+   Then ask: "Should the team get a Slack message for each new feedback item?" A message has
    a color bar for the priority, then "New UAT feedback <item number>" linked to the record, then type, severity, Jira
    story and submitter one per line in a code block; never the tester's text. If yes:
    - Ask which Slack channel, and whether the client approves a call from their org to Slack (Government Cloud and
@@ -320,8 +325,8 @@ run, or a scheduled routine, does the same without asking.
    - The person copies the web request URL (workflow > "Starts with a webhook") and pastes it into Setup > Named
      Credentials > Kicksaw UAT Slack (legacy) > URL themselves. Never ask for the URL in chat or paste it for them:
      anyone who has it can post to the channel.
-   - Check **Slack Alerts Enabled** on the settings record (deploy the edited custom metadata file), then create one
-     test item to see the message arrive, and delete it.
+   - Check **Slack Alerts Enabled** on the settings record (deploy the edited custom metadata file). Don't create a
+     test item to check it: that posts to the client's channel. The first real item shows it works.
    If no: leave Slack Alerts Enabled unchecked; nothing posts. To stop alerts later, uncheck it.
 6. Tell the person what's left by hand: share the UAT report and dashboard
    folders with the testers' group, and (if wanted) create the scheduled routine (section 4).
